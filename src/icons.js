@@ -32,6 +32,7 @@ const paths={
   road:'<path d="M3 21 9 3m6 0 6 18m-9-1v-5m0-4V8m0-3V3"/>',
   steer:'<circle cx="12" cy="12" r="9.5"/><path d="M3 10q9-2 18 0M3 11q8 1 8 10m2 0q1-9 8-10"/><circle cx="12" cy="12" r="1"/>',
   brake:'<path d="M7 3q-10 9 0 18M17 3q10 9 0 18M12 8v5m0 3v.1"/><circle cx="12" cy="12" r="7"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 }
 export const icon=(name,size=22)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[name]+'</svg>'
 export const brand='<div class="brand"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236 32" role="img" aria-label="Avanti!" fill="currentColor"><g transform="translate(9.8 0) skewX(-17)"><path d="M0 32 19 0h9l19 32h-9.8L23.5 8.2l-6.6 11.6h11.3l3.8 6.6H13.1L9.8 32Z"/><path transform="translate(32 0)" d="M0 0h9.8l13.7 23.8L37.2 0H47L28 32h-9Z"/><path transform="translate(64 0)" d="M0 32 19 0h9l19 32h-9.8L23.5 8.2l-6.6 11.6h11.3l3.8 6.6H13.1L9.8 32Z"/><path transform="translate(115 0)" d="M0 0h10l21.2 20.6V0H40v32H30L8.8 11.4V32H0Z"/><path transform="translate(159 0)" d="M0 0h40v7H24.4v25h-8.8V7H0Z"/><path transform="translate(203 0)" d="M0 0h8.8v32H0Z"/><path transform="translate(217 0)" d="M0 0h8.8v21H0Zm0 25.4h8.8V32H0Z"/></g></svg></div>'

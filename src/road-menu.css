@@ -235,3 +235,18 @@
  margin:0 0 calc(var(--space)*.6);overflow:visible;flex-shrink:0;
 }
 #overlay.controls .panel .row.bind{min-height:calc(var(--row)*.66);font-size:calc(var(--text)*.9)}
+/* Locked rows name what opens them. Achievements are a plain list. */
+#overlay .panel .row.locked{color:#eeeeee8c;cursor:default}
+#overlay .panel .row.locked .end{font-size:.78em;letter-spacing:.01em;white-space:normal;text-align:right;max-width:58%;line-height:1.2;color:#eeeeee8c}
+#overlay .panel .row.locked>svg{color:#eeeeee70}
+.awardList{display:flex;flex-direction:column;flex-shrink:0;margin:1.6vh 0 2vh;width:96%}
+.award{display:flex;gap:.9em;align-items:flex-start;padding:1.05vh .3em;border-bottom:1px solid #d2dfec1c;color:#eeeeee8c;font-size:clamp(13px,1.1vw,24px)}
+.award svg{flex:none;margin-top:.15em;color:#eeeeee70}
+.award b{display:block;font-weight:520;color:#f5f6f7b0;letter-spacing:.01em}
+.award p{margin:.16em 0 0;font-size:.9em;line-height:1.35}
+.award small{display:block;margin-top:.2em;font-size:.82em;color:#eeeeee80}
+.award.done b{color:#fff}
+.award.done svg{color:var(--gold)}
+.award.done small{color:var(--gold)}
+.unlockNote{flex-shrink:0;margin:.1em 0 .7em;font-size:clamp(13px,1.1vw,24px);line-height:1.35;color:#fff}
+.unlockNote b{color:var(--gold);font-weight:560}

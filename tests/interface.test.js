@@ -49,6 +49,7 @@ window.HTMLCanvasElement.prototype.getContext=function(kind){
 TextureLoader.prototype.loadAsync=async()=>new Texture()
 globalThis.fetch=async p=>new Response(await readFile(new URL('../public/'+p,import.meta.url)))
 const {Strada}=await import('../src/main.js')
+const {achievements}=await import('../src/progress.js')
 const u=new LightRig({}).u
 const villages=await loadVillages(u)
 const funivia=await loadFunivia(u)
@@ -65,8 +66,11 @@ function fakeGame(){
     car:{setPaint(tint){this.tint=tint},setDesign(order){this.order=[...order]}}
   }
 }
-function app(){
+// Most tests exercise the interface with everything earned.
+const everything=JSON.stringify({done:achievements.map(a=>a.id)})
+function app(earned=true){
   saved.clear()
+  if(earned)saved.set('avanti-progress-1',everything)
   const a=new Strada()
   a.ready=true
   a.game=fakeGame()
@@ -789,4 +793,83 @@ test('The stage list starts a stage, a finish records its best and Retry repeats
   assert.equal(s.mode,'drive')
   assert.equal(s.stage,null)
   assert.equal(s.goal,24000)
+})
+test('A new player starts in the Strale with two stages, sees what opens the rest and earns it at the finish',async()=>{
+  const a=app(false),m=a.menu,s=a.state
+  assert.equal(a.prefs.car,2)
+  // Loading selects the saved car. The helper skips loading, so do it here.
+  await a.select(a.prefs.car)
+  assert.equal(s.carId,2)
+  assert.equal(a.progress.count,0)
+  a.action('pause')
+  assert.match(m.root.querySelector('[data-action="awards"]').textContent,/0 \/ 17/)
+  assert.equal(m.root.querySelector('[data-action="race"]'),null)
+  assert.match(m.root.textContent,/Road race.*Drive the whole road in free drive/)
+  // Locked actions do nothing, whether clicked or sent directly.
+  await m.act('locked')
+  assert.equal(m.page,'pause')
+  await m.act('race')
+  assert.equal(m.page,'pause')
+  await m.act('trial')
+  assert.equal(m.root.querySelectorAll('[data-action^="stage-"]').length,2)
+  assert.equal(m.root.querySelectorAll('.row.locked').length,9)
+  assert.equal(m.root.querySelector('[data-action="tour"]'),null)
+  await m.act('stage-s5')
+  assert.equal(s.mode,'drive')
+  await m.act('tour')
+  assert.equal(m.page,'stages')
+  await m.act('trialNow')
+  assert.equal(s.mode,'drive')
+  // Finish the first stage cleanly: two achievements, two new stages.
+  await m.act('stage-s1')
+  assert.equal(s.stage.id,'s1')
+  s.started=true
+  Object.assign(s,{d:4000.3,runTime:300})
+  s.tick()
+  assert.equal(m.page,'finish')
+  assert.deepEqual(a.unlocked.map(x=>x.id),['first','clean'])
+  assert.match(m.root.textContent,/First run.*Unlocked San Luca/)
+  assert.match(m.root.textContent,/Clean hands.*Unlocked Val di Rocca/)
+  await m.act('stages')
+  assert.equal(m.root.querySelectorAll('[data-action^="stage-"]').length,4)
+  // The garage offers the one car and names what opens the others and the tune.
+  await m.act('restartNow')
+  assert.deepEqual(a.unlocked,[])
+  a.action('pause')
+  await m.act('garage')
+  assert.equal(m.root.querySelectorAll('[data-action^="car-"]').length,1)
+  assert.match(m.root.textContent,/Corsa 6S.*Finish three different stages/)
+  assert.match(m.root.textContent,/Clubsport tune.*Beat the pace car on any stage/)
+  await m.act('car-0')
+  assert.equal(s.carId,2)
+  await m.act('tune')
+  assert.equal(s.tune,0)
+  // Achievements page lists all sixteen with two earned, and it all survives a reload.
+  m.close();a.action('pause')
+  await m.act('awards')
+  assert.equal(m.root.querySelectorAll('.award').length,17)
+  assert.equal(m.root.querySelectorAll('.award.done').length,2)
+  const again=new Strada()
+  assert.equal(again.progress.count,2)
+  assert.equal(again.prefs.car,2)
+  m.close()
+})
+test('An earned tune switches on in the garage, changes the car and is remembered',async()=>{
+  const a=app(),m=a.menu,s=a.state
+  assert.equal(s.tune,0)
+  a.action('pause')
+  await m.act('garage')
+  assert.match(m.root.querySelector('[data-action="tune"]').textContent,/Clubsport tune.*Off/)
+  await m.act('tune')
+  assert.equal(s.tune,1)
+  assert.match(s.car.name,/Corsa 6S Clubsport/)
+  assert.match(m.root.textContent,/Corsa 6S Clubsport/)
+  assert.equal(new Strada().prefs.tunes[0],true)
+  await m.act('car-2')
+  assert.equal(s.tune,0,'each car keeps its own choice')
+  await m.act('car-0')
+  assert.equal(s.tune,1)
+  await m.act('tune')
+  assert.equal(s.tune,0)
+  m.close()
 })

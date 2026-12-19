@@ -195,6 +195,8 @@ export class Trial{
     const base=line.split(this.stage?stageStart(this.stage):0)
     return {base,total:line.split(this.stage?this.stage.to*STAGE:LENGTH)-base}
   }
+  // Seconds the pace car takes over the stage in hand, or 0 without one.
+  get paceTime(){return this.pace?this.window(this.pace).total:0}
   start(s){
     if(s.racing)this.stage=s.stage||null
     this.recorder=s.racing?new Recorder(s):null

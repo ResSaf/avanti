@@ -1,0 +1,138 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Progress,achievements,rewardName,START_CAR} from '../src/progress.js'
+import {stages,stageById} from '../src/stages.js'
+import {lineup,clubsport} from '../src/motor.js'
+import {Drive} from '../src/drive.js'
+
+const saved=new Map()
+globalThis.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)}
+const fresh=()=>{saved.clear();return new Progress()}
+const names=list=>list.map(a=>a.id)
+const stage=(id,extra={})=>({kind:'stage',id,penalty:3,time:200,pace:150,peak:180,...extra})
+
+test('Every stage, car, tune and mode is either open from the start or unlocked by exactly one achievement',()=>{
+  const p=fresh()
+  const rewards=achievements.flatMap(a=>a.unlocks.map(u=>u.join(':')))
+  assert.equal(new Set(rewards).size,rewards.length,'no reward is given twice')
+  assert.equal(new Set(achievements.map(a=>a.id)).size,achievements.length)
+  const all=[...stages.map(s=>['stage',s.id]),...lineup.map((_,i)=>['car',i]),...lineup.map((_,i)=>['tune',i]),['mode','race'],['mode','tour']]
+  for(const item of all){
+    const open=p.has(...item),need=p.needs(...item)
+    assert.notEqual(open,!!need,item.join(':')+' is open or names its achievement')
+    assert(rewardName(item).length>2)
+  }
+  for(const key of rewards){
+    const [kind,id]=key.split(':')
+    assert(all.some(([k,i])=>k===kind&&String(i)===id),key+' is a real thing')
+  }
+})
+test('A new player has one car and two stages, with free drive untouched',()=>{
+  const p=fresh()
+  assert.equal(p.count,0)
+  assert.deepEqual(lineup.map((_,i)=>p.has('car',i)),[false,false,true])
+  assert.equal(START_CAR,2)
+  assert.deepEqual(stages.filter(s=>p.has('stage',s.id)).map(s=>s.id),['s1','s2'])
+  assert.equal(p.has('mode','race'),false)
+  assert.equal(p.has('mode','tour'),false)
+  assert.equal(p.has('tune',2),false)
+  assert.equal(p.needs('stage','s3').id,'first')
+  assert.equal(p.needs('car',0).id,'three')
+  assert.equal(p.needs('stage','s1'),null)
+})
+test('The road from the first stage to everything unlocked',()=>{
+  const p=fresh()
+  assert.deepEqual(names(p.record(stage('s1'))),['first'])
+  assert(p.has('stage','s3')&&!p.has('stage','s4'))
+  assert.deepEqual(names(p.record(stage('s1'))),[],'repeating a stage earns nothing new')
+  assert.deepEqual(names(p.record(stage('s2',{penalty:0}))),['clean'])
+  assert.deepEqual(names(p.record(stage('s3'))),['three','villages'])
+  assert(p.has('car',0)&&p.has('stage','s5'))
+  assert.deepEqual(names(p.record(stage('s4'))),['valley'])
+  assert.deepEqual(names(p.record(stage('s5'))),[])
+  assert.deepEqual(names(p.record(stage('s6'))),['six'])
+  assert(['lakes','valley','coast'].every(id=>p.has('stage',id)))
+  assert(!p.has('stage','climb'))
+  assert.deepEqual(names(p.record(stage('coast'))),['double'])
+  assert.deepEqual(names(p.record(stage('climb'))),['climb'])
+  assert(p.has('mode','tour'))
+  assert.deepEqual(names(p.record({kind:'tour',time:900,peak:251})),['tour','speed'])
+  assert.deepEqual(names(p.record({kind:'drive'})),['tourist'])
+  assert(p.has('mode','race')&&!p.has('car',1))
+  assert.deepEqual(names(p.record({kind:'race',place:5})),[])
+  assert.deepEqual(names(p.record({kind:'race',place:3})),['podium'])
+  assert(p.has('car',1))
+  assert.deepEqual(names(p.record({kind:'race',place:4})),[],'a worse result never takes a place away')
+  assert.deepEqual(names(p.record({kind:'race',place:1})),['winner'])
+  // The pace car: three tunes, the last needs all six sprints.
+  assert.deepEqual(names(p.record(stage('s1',{time:140}))),['pace1'])
+  assert(p.has('tune',2)&&!p.has('tune',0))
+  assert.deepEqual(names(p.record(stage('s1',{time:130}))),[])
+  p.record(stage('s2',{time:140}))
+  assert.deepEqual(names(p.record(stage('s3',{time:140}))),['pace3'])
+  for(const id of ['s4','s5'])p.record(stage(id,{time:140}))
+  assert.deepEqual(names(p.record(stage('s6',{time:149.9}))),['pace6'])
+  assert.equal(p.count,achievements.length-1)
+  // All weathers: every stage and the whole road, in each of the four settings.
+  for(let w=0;w<4;w++){
+    for(const st of stages)assert.deepEqual(names(p.record(stage(st.id,{weather:w}))),[])
+    assert.deepEqual(names(p.record({kind:'tour',time:900,peak:200,weather:w})),w===3?['weather']:[])
+  }
+  assert.equal(p.count,achievements.length)
+  assert(stages.every(s=>p.has('stage',s.id)))
+  assert(lineup.every((_,i)=>p.has('car',i)&&p.has('tune',i)))
+  // Everything survives a reload.
+  const again=new Progress()
+  assert.equal(again.count,achievements.length)
+  assert(again.has('tune',1)&&again.has('mode','race'))
+})
+test('Runs without a pace time, unknown stages and empty events earn nothing',()=>{
+  const p=fresh()
+  assert.deepEqual(names(p.record({})),[])
+  assert.deepEqual(names(p.record(stage('nowhere'))),[])
+  assert.deepEqual(names(p.record({kind:'race',place:0})),[])
+  p.record(stage('s1',{time:100,pace:0}))
+  assert.equal(p.has('tune',2),false)
+  p.record(stage('s1',{time:150,pace:150}))
+  assert.equal(p.has('tune',2),false,'equalling the pace car is not beating it')
+})
+test('A damaged or hand-edited record keeps only known ids and sane values',()=>{
+  saved.clear()
+  saved.set('avanti-progress-1',JSON.stringify({done:['first','first','hack',7],finished:['s1','zz'],paced:'s1',clean:'yes',place:99,peak:1e9,tour:true}))
+  const p=new Progress()
+  assert.deepEqual(p.data.done,['first'])
+  assert.deepEqual(p.data.finished,['s1'])
+  assert.deepEqual(p.data.paced,[])
+  assert.equal(p.data.clean,false)
+  assert.equal(p.data.place,0)
+  assert.equal(p.data.peak,0)
+  assert.equal(p.data.tour,true)
+  saved.set('avanti-progress-1',JSON.stringify({weather:{s1:[0,0,3,9,'x'],zz:[1],tour:'all'}}))
+  assert.deepEqual(new Progress().data.weather,{s1:[0,3]})
+  saved.set('avanti-progress-1','not json')
+  assert.equal(new Progress().count,0)
+  // Offline and studio sessions never read or write the saved record.
+  saved.clear()
+  const studio=new Progress(true,true)
+  assert(studio.has('car',1)&&studio.has('mode','race'))
+  assert.equal(studio.count,achievements.length)
+  assert.deepEqual(studio.record(stage('s1')),[])
+  assert.equal(saved.size,0)
+})
+test('The Clubsport tune is lighter, stronger and grippier on the same body and top speed',()=>{
+  for(let i=0;i<lineup.length;i++){
+    const a=lineup[i],b=clubsport[i]
+    assert(b.weight<a.weight&&b.power>a.power&&b.grip>a.grip)
+    assert.equal(b.speed,a.speed)
+    assert.equal(b.edge,a.edge)
+    assert.match(b.name,/Clubsport$/)
+  }
+  const s=new Drive()
+  s.select(2)
+  assert.equal(s.car,lineup[2])
+  s.tune=1
+  assert.equal(s.car,clubsport[2])
+  // It accelerates harder from rest over the same five seconds.
+  const run=tune=>{const d=new Drive();d.select(2);d.tune=tune;d.reset(0,'trial');for(let i=0;i<600;i++)d.tick({throttle:1,brake:0,turn:0,hand:0},1/120);return d.d}
+  assert(run(1)>run(0)+1,'tuned car covers more ground')
+})

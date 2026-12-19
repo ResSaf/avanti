@@ -10,6 +10,7 @@ import {designFor,normalizedPaint} from './livery.js'
 import {SectorBook} from './sectors.js'
 import {Trial} from './trial.js'
 import {StageBook,stageStart} from './stages.js'
+import {Progress,START_CAR} from './progress.js'
 import {climate} from './climate.js'
 import {Renderer} from './renderer.js'
 import {Drive,TICK} from './drive.js'
@@ -33,7 +34,7 @@ function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:tiltFirst()?2:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
+    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor()),tunes:lineup.map(()=>false)
   }
   if(staging)return p
   let data
@@ -50,6 +51,7 @@ function settings(){
   }
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
+  p.tunes=lineup.map((_,i)=>data.tunes?.[i]===true)
   return p
 }
 function fatal(e){
@@ -67,6 +69,9 @@ export class Strada {
     this.state=new Drive((type,data)=>this.event(type,data))
     this.trial=new Trial()
     this.stages=new StageBook(staging)
+    this.progress=new Progress(staging,staging)
+    this.unlocked=[]
+    if(!this.progress.has('car',this.prefs.car))this.prefs.car=START_CAR
     this.sectors=new SectorBook(staging)
     this.journey=new Journey(staging)
     this.audio=new AudioDirector(this.prefs)
@@ -200,6 +205,7 @@ export class Strada {
     this.trial.start(this.state)
     this.sectors.result=null
     this.record=false
+    this.unlocked=[]
     this.game.crashes.reset()
     this.hud.peer('')
     this.hud.expire(Infinity)
@@ -226,6 +232,7 @@ export class Strada {
     this.game.car.setPaint(this.prefs.paints[id])
     this.state.railPaint=paint(this.prefs.paints[id]).toArray()
     this.game.car.setDesign(this.prefs.designs[id])
+    this.state.tune=this.prefs.tunes[id]&&this.progress.has('tune',id)?1:0
   }
   setPaint(){
     this.applyDesign()
@@ -381,6 +388,13 @@ export class Strada {
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     if(type==='finish'){
       if(s.pair){this.menu.show('duoFinish');return}
+      // Achievements. A timed run counts only when it is valid.
+      const peak=s.peak
+      this.unlocked=this.progress.record(
+        s.competing?{kind:'race',place:s.race.place}:
+        s.racing&&s.valid&&s.stage?{kind:'stage',id:s.stage.id,penalty:s.penalty,time:s.timing,pace:this.trial.paceTime,peak,weather:this.prefs.weather}:
+        s.racing&&s.valid?{kind:'tour',time:s.timing,peak,weather:this.prefs.weather}:
+        !s.racing&&s.entry<100?{kind:'drive'}:{})
       if(s.racing&&s.valid&&s.stage)this.record=this.stages.submit(s.stage,s.timing)
       else if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
         this.record=true;this.prefs.best=s.timing;this.save()

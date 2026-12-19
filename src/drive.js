@@ -2,7 +2,7 @@ import {climate} from './climate.js'
 import {stepCoat} from './patina.js'
 import {RailHistory} from './rails.js'
 import {resetRide} from './ride.js'
-import {lineup} from './motor.js'
+import {lineup,clubsport} from './motor.js'
 import {clamp,heading,stageAt,STAGE,LENGTH} from './route.js'
 import {setup,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact,mechanicalDamage,WRECK_DELTA_V} from './contact.js'
@@ -41,6 +41,7 @@ export class Drive {
     // (lateral metres, distance metres), returns a 0..1 standing water mask.
     this.sampleWater=null
     this.carId=0
+    this.tune=0
     this.mode='drive'
     this.reset()
   }
@@ -84,7 +85,7 @@ export class Drive {
     this.select(this.carId)
     this.updateTraffic(0)
   }
-  get car(){return lineup[this.carId]}
+  get car(){return (this.tune?clubsport:lineup)[this.carId]}
   get maxRPM(){return setup[this.carId].redline}
   get kmh(){return abs(this.vel)*3.6}
   get timing(){return this.runTime+this.penalty}

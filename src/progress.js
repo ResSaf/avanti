@@ -1,0 +1,129 @@
+import {lineup} from './motor.js'
+import {stages,stageById} from './stages.js'
+import {weatherNames} from './climate.js'
+
+// Achievements and what they unlock. Free drive on the whole road is open
+// to everyone from the first visit. Everything timed, the faster cars and
+// the tuned variants are earned. The saved record is one small JSON
+// document, so it can later be kept on a server as well as in the browser.
+export const START_CAR=2
+const open=[['car',START_CAR],['stage','s1'],['stage','s2']]
+const sprints=['s1','s2','s3','s4','s5','s6']
+export const achievements=[
+  {id:'first',name:'First run',text:'Finish any stage.',unlocks:[['stage','s3']]},
+  {id:'clean',name:'Clean hands',text:'Finish a stage without a time penalty.',unlocks:[['stage','s4']]},
+  {id:'three',name:'Three down',text:'Finish three different stages.',unlocks:[['car',0]]},
+  {id:'villages',name:'Through the villages',text:'Finish San Luca.',unlocks:[['stage','s5']]},
+  {id:'valley',name:'Upper valley',text:'Finish Val di Rocca.',unlocks:[['stage','s6']]},
+  {id:'six',name:'Six sectors',text:'Finish all six sprint stages.',unlocks:[['stage','lakes'],['stage','valley'],['stage','coast']]},
+  {id:'double',name:'Going long',text:'Finish a two-sector stage.',unlocks:[['stage','climb']]},
+  {id:'climb',name:'The long climb',text:'Finish The long climb.',unlocks:[['mode','tour']]},
+  {id:'tour',name:'Lake to lighthouse',text:'Finish the whole road against the clock.',unlocks:[]},
+  {id:'tourist',name:'Sunday drive',text:'Drive the whole road in free drive.',unlocks:[['mode','race']]},
+  {id:'podium',name:'Podium',text:'Finish a road race in the top three.',unlocks:[['car',1]]},
+  {id:'winner',name:'First across',text:'Win a road race.',unlocks:[]},
+  {id:'pace1',name:'Faster than the pace car',text:'Beat the pace car on any stage.',unlocks:[['tune',2]]},
+  {id:'pace3',name:'Setting the pace',text:'Beat the pace car on three stages.',unlocks:[['tune',0]]},
+  {id:'pace6',name:'Nobody ahead',text:'Beat the pace car on all six sprint stages.',unlocks:[['tune',1]]},
+  {id:'speed',name:'Two fifty',text:'Reach 250 km/h in a timed run.',unlocks:[]},
+  {id:'weather',name:'All weathers',text:'Finish every stage and the whole road in each of the four weather settings.',unlocks:[]}
+]
+const same=(a,kind,id)=>a[0]===kind&&a[1]===id
+export function rewardName([kind,id]){
+  if(kind==='stage')return stageById(id)?.name??'Stage'
+  if(kind==='car')return lineup[id].name
+  if(kind==='tune')return lineup[id].name+' Clubsport'
+  return id==='race'?'Road race':'The whole road'
+}
+// What each achievement asks of the saved record.
+const tests={
+  first:p=>p.finished.length>0,
+  clean:p=>p.clean,
+  three:p=>p.finished.length>=3,
+  villages:p=>p.finished.includes('s3'),
+  valley:p=>p.finished.includes('s4'),
+  six:p=>sprints.every(id=>p.finished.includes(id)),
+  double:p=>p.finished.some(id=>{const s=stageById(id);return s&&s.to-s.from===2}),
+  climb:p=>p.finished.includes('climb'),
+  tour:p=>p.tour,
+  tourist:p=>p.tourist,
+  podium:p=>p.place>0&&p.place<=3,
+  winner:p=>p.place===1,
+  pace1:p=>p.paced.length>0,
+  pace3:p=>p.paced.length>=3,
+  pace6:p=>sprints.every(id=>p.paced.includes(id)),
+  speed:p=>p.peak>=250,
+  weather:p=>timed.every(id=>weatherNames.every((_,w)=>p.weather[id]?.includes(w)))
+}
+// Every timed run: the stages and the whole road.
+const timed=[...stages.map(s=>s.id),'tour']
+const key='avanti-progress-1'
+const blank=()=>({done:[],finished:[],paced:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})
+const idList=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&valid(id)))]:[]
+
+export class Progress{
+  // `all` opens everything, for the studio and film tools.
+  constructor(offline=false,all=false){
+    this.offline=offline
+    this.all=all
+    this.data=blank()
+    if(offline)return
+    try{this.load(JSON.parse(localStorage.getItem(key)))}catch{ /* A new player. */ }
+  }
+  // Accept only known ids and sane values, whatever the document holds.
+  load(raw){
+    if(!raw||typeof raw!=='object')return
+    const d=blank()
+    d.done=idList(raw.done,id=>achievements.some(a=>a.id===id))
+    d.finished=idList(raw.finished,id=>!!stageById(id))
+    d.paced=idList(raw.paced,id=>!!stageById(id))
+    for(const flag of ['clean','tour','tourist'])d[flag]=raw[flag]===true
+    if(raw.weather&&typeof raw.weather==='object')for(const id of timed){
+      const seen=Array.isArray(raw.weather[id])?[...new Set(raw.weather[id].filter(w=>Number.isInteger(w)&&w>=0&&w<weatherNames.length))]:[]
+      if(seen.length)d.weather[id]=seen
+    }
+    if(Number.isInteger(raw.place)&&raw.place>=1&&raw.place<=6)d.place=raw.place
+    if(Number.isFinite(raw.peak)&&raw.peak>0&&raw.peak<600)d.peak=raw.peak
+    this.data=d
+  }
+  save(){
+    if(this.offline)return
+    try{localStorage.setItem(key,JSON.stringify(this.data))}catch{ /* Kept for this visit. */ }
+  }
+  earned(id){return this.all||this.data.done.includes(id)}
+  get count(){return this.all?achievements.length:this.data.done.length}
+  has(kind,id){
+    return this.all||open.some(a=>same(a,kind,id))||
+      achievements.some(a=>this.data.done.includes(a.id)&&a.unlocks.some(u=>same(u,kind,id)))
+  }
+  // The achievement that opens something still locked.
+  needs(kind,id){
+    return this.has(kind,id)?null:achievements.find(a=>a.unlocks.some(u=>same(u,kind,id)))||null
+  }
+  // Record one finished run. Returns the achievements it earned.
+  //   {kind:'stage',id,penalty,time,pace,peak,weather}   a valid timed stage
+  //   {kind:'tour',time,peak,weather}                    the whole road, timed
+  //   {kind:'drive'}                             the whole road in free drive
+  //   {kind:'race',place}                        a finished road race
+  record(run){
+    const d=this.data
+    if(run.kind==='stage'&&stageById(run.id)){
+      if(!d.finished.includes(run.id))d.finished.push(run.id)
+      if(!(run.penalty>0))d.clean=true
+      if(run.pace>0&&run.time<run.pace&&!d.paced.includes(run.id))d.paced.push(run.id)
+    }
+    if(run.kind==='tour')d.tour=true
+    const ran=run.kind==='tour'?'tour':run.kind==='stage'&&stageById(run.id)?run.id:''
+    if(ran&&Number.isInteger(run.weather)&&run.weather>=0&&run.weather<weatherNames.length){
+      const seen=d.weather[ran]??=[]
+      if(!seen.includes(run.weather))seen.push(run.weather)
+    }
+    if(run.kind==='drive')d.tourist=true
+    if(run.kind==='race'&&Number.isInteger(run.place)&&run.place>=1)d.place=d.place?Math.min(d.place,run.place):run.place
+    if((run.kind==='stage'||run.kind==='tour')&&run.peak>d.peak)d.peak=run.peak
+    const fresh=achievements.filter(a=>!d.done.includes(a.id)&&tests[a.id](d))
+    for(const a of fresh)d.done.push(a.id)
+    this.save()
+    return this.all?[]:fresh
+  }
+}

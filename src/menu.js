@@ -14,8 +14,11 @@ import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {actions,fixedLabels} from './keymap.js'
 import {stages,stageById,stageStart,stageLength} from './stages.js'
+import {achievements,rewardName} from './progress.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
+// A row for something not yet earned. It names what will open it.
+const lockedRow=(label,need)=>'<button class="row locked" data-action="locked" aria-disabled="true">'+icon('lock')+'<span>'+label+'</span><span class="end">'+(need?need.text:'Locked')+'</span></button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
 const hints=(...list)=>'<div class="hints">'+list.map(([id,label,key])=>'<button data-action="'+id+'"><kbd>'+key+'</kbd>'+label+'</button>').join('')+'</div>'
 const stats=list=>'<div class="dataRows">'+list.map(([label,val])=>'<div><span>'+label+'</span><b>'+val+'</b></div>').join('')+'</div>'
@@ -194,9 +197,11 @@ export class Menu {
     const {state:s,prefs:p}=this.app
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
-    const car=lineup[s.carId]
+    const car=s.car
+    const progress=this.app.progress
+    const gate=(kind,id,label,html)=>{const need=progress.needs(kind,id);return need?lockedRow(label,need):html}
     const mark=this.app.journey.option(s)
     const bookmark=mark?row('bookmark','Saved drive','pin',km(mark/1000)):''
     const times=s.sectorTimes.length?row('splits','Sector times','flag'):''
@@ -205,10 +210,10 @@ export class Menu {
     let body='',footer=normalHints
     if(this.page==='pause'){
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
-        (s.racing?'':row('race','Road race','chequers'))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
+        (s.racing?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
-        row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
@@ -262,7 +267,8 @@ export class Menu {
       body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-       lineup.map((v,i)=>row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):'')).join('')+
+       lineup.map((v,i)=>gate('car',i,v.name,row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):''))).join('')+
+       gate('tune',s.carId,'Clubsport tune',adjust('tune','Clubsport tune',p.tunes[s.carId]?'On':'Off','tune'))+
        row('workshop','Customise','tune',icon('arrow',15))+'</div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
@@ -300,9 +306,16 @@ export class Menu {
       // The page lists every stage, so no personal best belongs to it.
       this.app.trial.stage=null
       body='<div class="stack"><div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Each stage keeps its own best time and its own rival.</div><br>'+
-        row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best))+
-        stages.map((stage,i)=>row('stage-'+stage.id,stage.name,'#'+String(i+1).padStart(2,'0'),km(stageLength(stage)/1000)+' &nbsp; '+time(book.best(stage)))).join('')+
+        stages.map((stage,i)=>gate('stage',stage.id,stage.name,row('stage-'+stage.id,stage.name,'#'+String(i+1).padStart(2,'0'),km(stageLength(stage)/1000)+' &nbsp; '+time(book.best(stage))))).join('')+
+        gate('mode','tour','The whole road',row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best)))+
         row('back','Back','left')+'</div>'
+      footer=backHint
+    }
+    if(this.page==='awards'){
+      const item=a=>'<div class="award'+(progress.earned(a.id)?' done':'')+'">'+icon(progress.earned(a.id)?'check':'lock',18)+
+        '<div><b>'+a.name+'</b><p>'+a.text+'</p>'+(a.unlocks.length?'<small>Unlocks '+a.unlocks.map(rewardName).join(', ')+'</small>':'')+'</div></div>'
+      body='<div class="stack"><div class="kicker">'+progress.count+' of '+achievements.length+' earned</div>'+
+        '<div class="awardList">'+achievements.map(item).join('')+'</div>'+row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='race'){
@@ -337,15 +350,17 @@ export class Menu {
         this.app.sectors.table(s,this.app.trial,p)+row('back','Back','left')+'</div>'
       footer=backHint
     }
+    // Achievements earned by the run that just ended, and what they opened.
+    const earned=this.app.unlocked.map(a=>'<p class="unlockNote"><b>'+a.name+'</b>'+(a.unlocks.length?' &nbsp; Unlocked '+a.unlocks.map(rewardName).join(', '):'')+'</p>').join('')
     if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h
       body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+finishName+' &nbsp; / &nbsp; '+km(24)+'</div>'+
         '<div class="subhead">'+timeStr(s.timing)+(s.race.place>1?' &nbsp; <small>+'+s.race.leaderGapTime.toFixed(3)+' s</small>':'')+'</div>'+
-        raceTable(s,p)+row('restartNow','Race again','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
+        earned+raceTable(s,p)+row('restartNow','Race again','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
       footer=hints(['select','Select','Enter'])
     }else if(this.page==='finish'){
-      body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':s.stage?'Stage':'Time trial'):'Drive complete')+'</div><div class="subhead">'+(s.stage?s.stage.name:finishName)+'</div>'+
+      body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':s.stage?'Stage':'Time trial'):'Drive complete')+'</div><div class="subhead">'+(s.stage?s.stage.name:finishName)+'</div>'+earned+
         stats([['Distance',km((s.goal-s.entry)/1000)],['Time',timeStr(s.timing)],['Peak speed',Math.round(s.peak*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')],s.racing?['Penalties','+'+s.penalty+' s']:['Overtakes',String(s.passes)]])+
         row('restartNow',s.stage?'Retry stage':s.racing?'Retry trial':'Drive again','restart')+times+(s.racing?row('stages','Choose a stage','timer')+row('freeNow','Free drive','road'):row('stages','Time trial','timer'))+row('photo','Photo mode','photo')+(s.racing?'':row('route','Route map','pin'))+'</div>'
       footer=hints(['select','Select','Enter'])
@@ -424,6 +439,17 @@ export class Menu {
       if(groups[index]){
         this.group=index;this.index=0;this.build();app.audio.cue('tap')
       }
+      return
+    }
+    if(name==='locked')return
+    // Nothing locked can be started, whatever sent the action.
+    const barred=name.startsWith('stage-')?['stage',name.slice(6)]:name.startsWith('car-')?['car',Number(name.slice(4))]:
+      name==='tour'||name==='trialNow'?['mode','tour']:name==='race'||name==='raceNow'?['mode','race']:null
+    if(barred&&!app.progress.has(...barred))return
+    if(name==='tune'){
+      if(!app.progress.has('tune',s.carId)||event&&s.started)return
+      p.tunes[s.carId]=!p.tunes[s.carId]
+      app.applyDesign();app.save();app.audio.cue('tap');this.build()
       return
     }
     if(name.startsWith('bind-')){

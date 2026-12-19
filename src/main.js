@@ -15,6 +15,7 @@ import {Drive,TICK} from './drive.js'
 import {lineup,colours,paint} from './motor.js'
 import {clamp,tunnelShade,sections} from './route.js'
 import {Input} from './input.js'
+import {Keymap} from './keymap.js'
 import {HUD} from './hud.js'
 import {Menu} from './menu.js'
 import {Duo} from './duo.js'
@@ -35,7 +36,7 @@ function settings(){
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
-  const caps={steering:1,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
+  const caps={steering:2,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
   for(const key in p){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
@@ -68,6 +69,14 @@ export class Strada {
     this.audio.onTrack=id=>{
       this.save()
       if(!this.menu.page)this.hud.toast('Now playing   /   '+tracks[id],3)
+    }
+    this.keymap=new Keymap(staging)
+    this.hud.keys=this.keymap
+    // The loading screen lists the default keys. Show the player's own.
+    const board=document.querySelector('.boarding')
+    if(board&&this.keymap.custom){
+      const k=id=>'<kbd>'+this.keymap.label(id)+'</kbd>'
+      board.innerHTML='<span>'+k('throttle')+' Drive</span><span>'+k('left')+k('right')+' Steer</span><span>'+k('brake')+' Brake</span><span>'+k('camera')+' Camera</span><span><kbd>Esc</kbd> Menu</span>'
     }
     this.input=new Input(this)
     this.menu=new Menu(this)

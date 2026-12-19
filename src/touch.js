@@ -22,6 +22,7 @@ export function touchLayout(){
 }
 export function setTouch(root,p){
   root.classList.toggle('steerButtons',p.steering===1)
+  root.classList.toggle('steerTilt',p.steering===2)
   root.classList.toggle('leftPedals',!!p.leftPedals)
   root.dataset.size=p.controlSize??1
   root.dataset.contrast=p.contrast??1

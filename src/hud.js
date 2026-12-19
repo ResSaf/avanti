@@ -200,7 +200,7 @@ export class HUD{
       if(!note){el.textContent='';el.removeAttribute('aria-label');return}
       // Only fixed HUD copy and locally computed numerical values are drawn.
       const mark=mask?axleDiagram(mask,burst):icon(this.hot&&!repair?'brake':'car',22)
-      const hint=touch?'Tap to repair':'Press R to repair'
+      const hint=touch?'Tap to repair':'Press '+(this.keys?.label('recover')??'R')+' to repair'
       el.setAttribute('aria-label',note+(repair?'. '+hint:''))
       el.classList.toggle('severe',!!burst||s.wrecked)
       el.innerHTML=mark+'<span><b>'+note+'</b>'+(repair?'<small>'+hint+'</small>':'')+'</span>'

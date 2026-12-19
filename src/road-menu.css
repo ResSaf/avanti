@@ -230,3 +230,8 @@
  #overlay:is(.pause,.settings,.controls,.lobby) .panel h1{font-size:25px}
  #overlay.settings .optionHelp{display:none}
 }
+/* Key bindings: one scrolling column, with rows tighter than a menu's. */
+#overlay.controls .panel .stack .bindList{
+ margin:0 0 calc(var(--space)*.6);overflow:visible;flex-shrink:0;
+}
+#overlay.controls .panel .row.bind{min-height:calc(var(--row)*.66);font-size:calc(var(--text)*.9)}

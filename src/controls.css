@@ -37,6 +37,7 @@
   #touch button[data-hold="left"],#touch button[data-hold="right"]{display:none;height:calc(var(--u)*1.23);width:calc(var(--u)*1.13)}
   .steerButtons #touch button[data-hold="left"],.steerButtons #touch button[data-hold="right"]{display:grid}
   .steerButtons #touch .handSlide{display:none}
+  .steerTilt #touch .touchSteer{display:none}
   #touch .handSlide{width:calc(var(--u)*2.91);height:calc(var(--u)*1.23);border-radius:calc(var(--u)*.67);position:relative;
     background:radial-gradient(ellipse at 50% 20%,#2e373aaa,#0c131ac9 70%);scale:1}
   #touch .handSlide.pressed{scale:1;background:#0a1119c4;box-shadow:inset 0 0 0 1.5px #faf2db99}

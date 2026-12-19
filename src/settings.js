@@ -2,7 +2,7 @@ import {icon} from './icons.js'
 import {clamp} from './route.js'
 
 export const touchLabels={
-  steering:['Slider','Buttons'],
+  steering:['Slider','Buttons','Tilt'],
   reach:['Short','Standard','Long'],
   controlSize:['Small','Medium','Large'],
   contrast:['Subtle','Standard','Strong']
@@ -25,7 +25,7 @@ export const groups=[
     ['vibration','Controller vibration','Feel steering load and impacts on supported controllers.']
   ]],
   ['View',[
-    ['camera','Camera','Choose where to sit. Cycle cameras while driving with C.'],
+    ['camera','Camera','Choose where to sit. Cycle cameras while driving with the Camera key, C unless you changed it.'],
     ['hands','Driver gloves','Show the driver’s hands in the cockpit.'],
     ['sky','Lighting','Journey changes the sun as you drive the route.'],
     ['weather','Weather','Rain changes visibility, track temperature and tyre grip.'],
@@ -36,11 +36,11 @@ export const groups=[
     ['muted','Sound','Mute or restore the entire mix.'],
     ['sfx','Engine & road','Adjust the engine, traffic, weather and impact sounds.'],
     ['music','Music','Set the volume of the in-car soundtrack.'],
-    ['track','Track','Press N while driving to switch tracks.']
+    ['track','Track','Use the Next song key while driving to switch tracks. It is N unless you changed it.']
   ]],
   ['Touch',[
-    ['steering','Steering','Slide to steer precisely, or hold the left and right buttons.'],
-    ['reach','Steering travel','Short needs less thumb movement to reach full lock.'],
+    ['steering','Steering','Slide to steer precisely, hold the left and right buttons, or tilt the device like a steering wheel.'],
+    ['reach','Steering travel','Short needs less thumb movement or tilt to reach full lock.'],
     ['leftPedals','Pedal side','Swap steering and pedals for left-handed driving.'],
     ['controlSize','Control size','Choose touch targets that fit your hands.'],
     ['contrast','Visibility','Set the contrast of the controls over the road.']
@@ -52,7 +52,7 @@ export function lockReason(app,key){
   if(s.pair&&['traffic','rival','cinematic'].includes(key))return 'Private drive'
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'
   if(key==='cinematic'&&app.reducedMotion.matches)return 'Reduced motion'
-  if(key==='reach'&&app.prefs.steering===1)return 'Slider only'
+  if(key==='reach'&&app.prefs.steering===1)return 'Not for buttons'
   if(key==='fullscreen'&&document.fullscreenEnabled===false)return 'Unavailable'
   return ''
 }

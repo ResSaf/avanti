@@ -1,24 +1,24 @@
 import {clamp} from './route.js'
 import {TouchDeck} from './touch.js'
 import {Feedback} from './feedback.js'
+import {Keymap,fixedKeys,held,menuCodes} from './keymap.js'
+import {Tilt} from './tilt.js'
 
+// Controller buttons are named by the default key of their command, so
+// they keep working whatever the player binds on the keyboard.
 const commands={
   Escape:'pause',KeyP:'photo',KeyH:'hud',KeyC:'camera',KeyV:'pilot',
   KeyM:'sound',KeyN:'next',KeyF:'full',KeyR:'recover',KeyX:'upshift',KeyZ:'downshift'
 }
-const directions={
-  ArrowLeft:'left',ArrowRight:'right',ArrowUp:'throttle',ArrowDown:'brake',
-  KeyW:'throttle',KeyS:'brake',KeyA:'left',KeyD:'right',Space:'hand',
-  KeyQ:'lookLeft',KeyE:'lookRight',KeyB:'back'
-}
-const menuKeys=new Set(['KeyG','Enter','Equal','Minus','NumpadAdd','NumpadSubtract'])
 const padButtons=['Space','Escape','KeyR','KeyC',null,null,null,null,'KeyP','Escape','KeyV',null,'ArrowUp','ArrowDown','ArrowLeft','ArrowRight']
 const deadZone=x=>Math.sign(x)*clamp((Math.abs(x)-.098)/.902,0,1)
 export class Input {
   constructor(app){
     this.app=app
+    this.keymap=app.keymap||new Keymap(true)
     this.keys=new Set()
     this.deck=new TouchDeck(app.prefs)
+    this.tilt=new Tilt()
     this.pressed=[]
     this.pad=null
     this.feedback=new Feedback()
@@ -30,14 +30,25 @@ export class Input {
       if(e.metaKey||e.ctrlKey||e.altKey||!app.ready||e.target?.closest?.('input,textarea,select,[contenteditable]'))return
       this.controller=false
       const code=e.code
-      if(!(directions[code]||commands[code]||menuKeys.has(code)&&app.menu.page))return
+      // The Controls page is waiting for the key to bind.
+      if(app.menu.capture){
+        e.preventDefault()
+        if(!e.repeat)app.menu.bind(code)
+        return
+      }
+      if(app.menu.page){
+        if(!menuCodes.has(code))return
+        e.preventDefault()
+        if(!e.repeat)unlock()
+        if(!e.repeat||code.startsWith('Arrow'))app.menu.key(code)
+        return
+      }
+      const action=code==='Escape'?'pause':fixedKeys[code]||this.keymap.actionFor(code)
+      if(!action)return
       e.preventDefault()
       if(!e.repeat)unlock()
-      if(app.menu.page){
-        if(!e.repeat||code.startsWith('Arrow'))app.menu.key(code)
-      }else if(directions[code]){
-        this.keys.add(code)
-      }else if(!e.repeat)app.action(commands[code])
+      if(held.has(action))this.keys.add(code)
+      else if(!e.repeat)app.action(action)
     })
     addEventListener('keyup',e=>this.keys.delete(e.code))
     addEventListener('pointerdown',e=>{
@@ -51,7 +62,12 @@ export class Input {
       }
     })
     addEventListener('pointermove',e=>this.deck.move(e),{passive:true})
-    for(const ev of ['pointerup','lostpointercapture','pointercancel'])addEventListener(ev,e=>this.deck.end(e.pointerId))
+    for(const ev of ['pointerup','lostpointercapture','pointercancel'])addEventListener(ev,e=>{
+      this.deck.end(e.pointerId)
+      // A saved tilt choice needs motion access again after each page load,
+      // and the browser only grants it from inside a tap.
+      if(ev==='pointerup'&&app.ready&&app.prefs.steering===2&&!this.tilt.active)this.tilt.enable()
+    })
     addEventListener('resize',()=>this.deck.clear())
     addEventListener('gamepaddisconnected',()=>{this.pad=null;this.pressed=[];this.feedback.attach(null)})
     addEventListener('blur',()=>this.clear())
@@ -61,6 +77,7 @@ export class Input {
     this.feedback.stop()
     this.keys.clear()
     this.deck.clear()
+    this.tilt.value=0
     this.values.turn=this.values.throttle=this.values.brake=this.values.hand=this.values.look=this.values.back=0
   }
   read(){
@@ -110,8 +127,13 @@ export class Input {
       break
     }
     this.feedback.attach(app.prefs.vibration&&this.controller&&!app.menu.page?this.pad:null)
-    for(const code of this.keys)apply(directions[code])
+    for(const code of this.keys)apply(fixedKeys[code]||this.keymap.actionFor(code))
     this.deck.read(v)
+    if(app.prefs.steering!==2)this.tilt.disable()
+    else if(this.tilt.active&&!app.menu.page&&!this.controller){
+      this.tilt.reach=app.prefs.reach
+      v.turn+=this.tilt.value
+    }
     v.turn=clamp(v.turn,-1,1)
     v.look=clamp(v.look,-1,1)
     return v

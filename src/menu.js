@@ -12,6 +12,7 @@ import {lineup,colours} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
+import {actions,fixedLabels} from './keymap.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
@@ -178,8 +179,19 @@ export class Menu {
     $('hud').hidden=this.app.hideHud
     this.app.invalidate()
   }
+  // Finish a key capture started on the Controls page. Esc cancels.
+  bind(code){
+    const id=this.capture
+    if(!id)return
+    this.capture=null
+    const swapped=code==='Escape'?'':this.app.keymap.assign(id,code)
+    this.bindNote=swapped===null?'That key cannot be used. Pick a letter, a number, Space or Shift.':swapped?'Swapped with '+swapped+'.':''
+    this.app.audio.cue('tap')
+    this.build()
+  }
   build(){
     const {state:s,prefs:p}=this.app
+    if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
     const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
@@ -221,12 +233,17 @@ export class Menu {
       footer=done?'':backHint
     }
     if(this.page==='controls'){
-      const keys=[['Accelerate',['W','↑']],['Brake / Reverse',['S','↓']],['Steer',['A','D','←','→']],['Handbrake',['Space']],['Paddles down / up',['Z','X']],['Recover & repair',['R']],['Camera',['C']],['Look left / right',['Q','E']],['Look back',['B']],['Cruise',['V']],['Photo mode',['P']],['Toggle HUD',['H']],['Sound / Next song',['M','N']],['Fullscreen',['F']],['Pause',['Esc']]]
-      body='<div class="stack">'+stats(keys.map(([name,keys])=>[name,keys.map(v=>'<kbd>'+v+'</kbd>').join('')]))+'<div class="detail">Controller · Left stick to steer. Triggers for throttle and brake. Right stick to look around or pull it down to look back. LB and RB shift in Paddles mode. A for the handbrake, Y for camera, X for recovery and Menu to pause. In Photo mode, press C to cycle through three exterior views and four cabin views. Use F and G or LB and RB for aperture and focus.</div></div>'
+      const map=this.app.keymap
+      const keyRow=([id,name])=>'<button class="row bind'+(this.capture===id?' listening':'')+'" data-action="bind-'+id+'"><span>'+name+'</span><span class="end">'+
+        (this.capture===id?'<em>Press a key · Esc cancels</em>':'<kbd>'+map.label(id)+'</kbd>'+(fixedLabels[id]?'<kbd>'+fixedLabels[id]+'</kbd>':''))+'</span></button>'
+      body='<div class="stack"><p class="bindNote" role="status">'+(this.bindNote||'Select an action, then press the key you want for it. Arrow keys always steer and Esc always pauses.')+'</p>'+
+        '<nav class="bindList" aria-label="Keyboard">'+actions.map(keyRow).join('')+
+        (map.custom?'<button class="row bind" data-action="bind-reset"><span>Reset keys to defaults</span></button>':'')+'</nav>'+
+        '<div class="detail">Controller · Left stick to steer. Triggers for throttle and brake. Right stick to look around or pull it down to look back. LB and RB shift in Paddles mode. A for the handbrake, Y for camera, X for recovery and Menu to pause. In Photo mode, press C to cycle through three exterior views and four cabin views. Use F and G or LB and RB for aperture and focus.</div></div>'
       if(matchMedia('(pointer:coarse)').matches){
         const sliding=p.steering===0
         body='<div class="stack touchGuide">'+
-          [['steer','Steer',sliding?'Slide the wheel left or right. Release to centre it.':'Hold either direction. Slide between the two buttons to turn.'],
+          [['steer','Steer',p.steering===2?'Hold the device in landscape and turn it like a steering wheel. Level is straight ahead.':sliding?'Slide the wheel left or right. Release to centre it.':'Hold either direction. Slide between the two buttons to turn.'],
           ['brake','Pedals','Press the tall pedal for power or the wide one to brake. Hold the brake at a stop to reverse. Slide down to ease off.'],
           ['rear','Cameras','Tap the viewfinder to switch views. Hold the mirror to look behind you.'],
           ['tune','Customise','Open Settings and select Touch to move the pedals or change steering and control size.'],
@@ -397,6 +414,18 @@ export class Menu {
       }
       return
     }
+    if(name.startsWith('bind-')){
+      const id=name.slice(5)
+      if(id==='reset'){
+        app.keymap.reset()
+        this.capture=null;this.bindNote='Keys reset to defaults.';this.index=0
+      }else{
+        this.capture=id;this.bindNote=null
+      }
+      app.audio.cue('tap')
+      this.build()
+      return
+    }
     if(name.startsWith('duo-')){
       app.audio.cue('tap')
       await app.duo.act(name.slice(4),step)
@@ -460,6 +489,19 @@ export class Menu {
       }else if(labels[key]){
         const n=labels[key].length
         p[key]=(p[key]+step+n)%n
+        // Tilt needs motion access and a device that reports motion.
+        if(key==='steering'&&p.steering===2){
+          const tilt=app.input.tilt
+          if(!(await tilt.enable()&&await tilt.confirm())){
+            tilt.disable()
+            p.steering=step<0?1:0
+            app.applyPrefs()
+            this.build()
+            const help=this.root.querySelector('.optionHelp')
+            if(help)help.textContent='Tilt steering needs motion access on a phone or tablet. Allow it when the browser asks, then choose Tilt again.'
+            return
+          }
+        }
         if(key==='track'){app.audio.switchTrack(p.track);p.muted=false;if(!p.music)p.music=.35}
       }else if(key==='cinematic'){
         if(!event&&!app.reducedMotion.matches)p.cinematic=!p.cinematic

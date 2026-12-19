@@ -8,6 +8,11 @@
     "directory": "./dist",
     "binding": "ASSETS"
   },
+  // Player profiles and the private drive. With no id given, the first
+  // deploy creates the database and later deploys reuse it.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "avanti" }
+  ],
   // Public address. Cloudflare creates the DNS record and certificate.
   "routes": [
     { "pattern": "avanti.proximiti.se", "custom_domain": true }

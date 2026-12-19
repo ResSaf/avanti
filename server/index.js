@@ -1,3 +1,5 @@
+import {player} from './player.js'
+
 // Same-origin two-seat rendezvous. No room list, names or cumulative driving log.
 // Access to the host action and each of the two seats is independent.
 const invitation=15*60*1000, gap=120*1000, duration=2*60*60*1000
@@ -127,6 +129,7 @@ export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname
     if(path==='/api/drive')return exchange(request,env)
+    if(path==='/api/player')return player(request,env)
     if(rootPage&&(path==='/'||path==='/index.html')&&['GET','HEAD'].includes(request.method)){
       return new Response(request.method==='HEAD'?null:rootPage,{headers:{
         'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-cache','Referrer-Policy':'no-referrer',

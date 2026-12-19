@@ -21,6 +21,12 @@ export const setup=[
     nose:2.215,tail:2.208,redline:7440,gears:[82,133,191,243,292],
     corner:10.1,aero:.000089,delivery:.235,spring:.873,brakes:.646,lock:.524,boost:.941}
 ]
+// The Corrente: a long, heavy floor battery between the axles, a motor on
+// each one and a single fixed ratio. `redline` is the speed the dial reads
+// at the limiter; `launch` caps the tyre force available from rest, in g.
+setup[6]={wb:2.95,radius:.358,front:.492,height:.398,inertia:1.93,drive:.44,
+  nose:2.357,tail:2.543,redline:7850,gears:[262],
+  corner:10.7,aero:.000118,delivery:.028,spring:1.03,brakes:.6,lock:.462,boost:1,launch:.86}
 
 export function setRatio(s,snap){
   const cfg=setup[s.carId]
@@ -49,7 +55,7 @@ export function setRatio(s,snap){
   }
   if(next!==s.gear&&(snap||next===-1||s.gear===-1||s.shift<=0)){
     if(!snap&&speed>12&&next>0){
-      const length=next>s.gear?[.151,.092,.243][s.carId]:.126
+      const length=next>s.gear?([.151,.092,.243][s.carId]??.12):.126
       s.shiftFrom=s.gear
       s.shift=s.shiftLength=length
       s.downshift=next<s.gear
@@ -76,6 +82,7 @@ function powertrain(s,cfg,dt){
   const brake=s.wrecked ? .845:back?(s.reverseHold<.39?max(.22,s.throttle):0):s.brake
   s.brakeLight=s.wrecked?1:back?(s.throttle>.18?s.throttle:0):s.brake
   s.reverseLight=back&&!s.wrecked?1:0
+  if(s.car.electric)return electric(s,cfg,dt,speed,back,throttle,brake)
   const idle=917+sin(8.7*s.time)*27+sin(14.5*s.time)*14+
     s.engineDamage*(sin(31.3*s.time)*65+sin(11.9*s.time)*42)
   const clutch=max(idle,idle+throttle*(2230+hand*2290)-speed*119)
@@ -106,6 +113,26 @@ function powertrain(s,cfg,dt){
   const force=s.wrecked?0:demand*(1-.839*brake)*(1-.454*s.engineDamage)
   const overrun=paddle?(1-throttle)*.511*load*load+smooth(1,1.049,coupled/rev)*1.71:0
   return [force,brake,resist+overrun]
+}
+
+// Two motors on a fixed ratio: the full tyre force from rest, then constant
+// power, with no clutch, no idle and nothing to shift. Lifting off
+// regenerates, a little more firmly than an engine on the overrun.
+function electric(s,cfg,dt,speed,back,throttle,brake){
+  const car=s.car,top=car.speed/3.6
+  s.rpm=damp(s.rpm,s.wrecked?0:clamp(speed/top,0,1.02)*cfg.redline,22,dt)
+  s.driveLoad=damp(s.driveLoad,throttle,throttle>s.driveLoad?1/cfg.delivery:30,dt)
+  const power=car.power*745.7*.9/car.weight
+  const pull=min(cfg.launch*9.81*min(1.55,car.power/449),power/max(speed,1))
+  const demand=back?-s.driveLoad*4.6*smooth(11.9,10.43,speed):
+    s.driveLoad*pull*smooth(car.speed+2,car.speed-4,s.kmh)
+  const drag=power/top**3*speed*speed*.8+s.ride.wingDragN/car.weight
+  const rolling=.135+.005*speed+s.ride.drag
+  const scrub=s.scrape*(.34+.076*speed+(.00083+.00126*s.grinding)*speed*speed)
+  const bent=s.bodyWear*(.271+.000546*speed*speed)
+  const regen=(1-throttle)*(1-brake)*.92*smooth(1.2,7,speed)*(1-smooth(40,75,speed)*.45)
+  const force=s.wrecked?0:demand*(1-.839*brake)*(1-.454*s.engineDamage)
+  return [force,brake,drag+rolling+scrub+bent+(s.wrecked?0:regen)+s.hand*.29]
 }
 
 // Forces in the wheel frame, divided by vehicle mass (m/s²). Each contact

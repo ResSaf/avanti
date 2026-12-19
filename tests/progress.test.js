@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Progress,achievements,rewardName,START_CAR} from '../src/progress.js'
 import {stages,stageById} from '../src/stages.js'
-import {lineup,clubsport} from '../src/motor.js'
+import {lineup,clubsport,garage} from '../src/motor.js'
 import {Drive} from '../src/drive.js'
 
 const saved=new Map()
@@ -16,7 +16,7 @@ test('Every stage, car, tune and mode is either open from the start or unlocked 
   const rewards=achievements.flatMap(a=>a.unlocks.map(u=>u.join(':')))
   assert.equal(new Set(rewards).size,rewards.length,'no reward is given twice')
   assert.equal(new Set(achievements.map(a=>a.id)).size,achievements.length)
-  const all=[...stages.map(s=>['stage',s.id]),...lineup.map((_,i)=>['car',i]),...lineup.map((_,i)=>['tune',i]),['mode','race'],['mode','tour']]
+  const all=[...stages.map(s=>['stage',s.id]),...garage.map(i=>['car',i]),...garage.map(i=>['tune',i]),['mode','race'],['mode','tour']]
   for(const item of all){
     const open=p.has(...item),need=p.needs(...item)
     assert.notEqual(open,!!need,item.join(':')+' is open or names its achievement')
@@ -27,10 +27,11 @@ test('Every stage, car, tune and mode is either open from the start or unlocked 
     assert(all.some(([k,i])=>k===kind&&String(i)===id),key+' is a real thing')
   }
 })
-test('A new player has one car and two stages, with free drive untouched',()=>{
+test('A new player has the Strale, the Corrente and two stages, with free drive untouched',()=>{
   const p=fresh()
   assert.equal(p.count,0)
-  assert.deepEqual(lineup.map((_,i)=>p.has('car',i)),[false,false,true])
+  assert.deepEqual(garage.filter(i=>p.has('car',i)),[2,6])
+  assert.equal(garage.some(i=>p.has('tune',i)),false)
   assert.equal(START_CAR,2)
   assert.deepEqual(stages.filter(s=>p.has('stage',s.id)).map(s=>s.id),['s1','s2'])
   assert.equal(p.has('mode','race'),false)
@@ -80,7 +81,7 @@ test('The road from the first stage to everything unlocked',()=>{
   }
   assert.equal(p.count,achievements.length)
   assert(stages.every(s=>p.has('stage',s.id)))
-  assert(lineup.every((_,i)=>p.has('car',i)&&p.has('tune',i)))
+  assert(garage.every(i=>p.has('car',i)&&p.has('tune',i)))
   // Everything survives a reload.
   const again=new Progress()
   assert.equal(again.count,achievements.length)
@@ -120,7 +121,7 @@ test('A damaged or hand-edited record keeps only known ids and sane values',()=>
   assert.equal(saved.size,0)
 })
 test('The Clubsport tune is lighter, stronger and grippier on the same body and top speed',()=>{
-  for(let i=0;i<lineup.length;i++){
+  for(let i=0;i<3;i++){
     const a=lineup[i],b=clubsport[i]
     assert(b.weight<a.weight&&b.power>a.power&&b.grip>a.grip)
     assert.equal(b.speed,a.speed)

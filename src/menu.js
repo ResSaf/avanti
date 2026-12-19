@@ -8,7 +8,7 @@ import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-
 import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
 import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
-import {lineup,colours} from './motor.js'
+import {lineup,colours,garage} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
@@ -264,12 +264,12 @@ export class Menu {
       footer=hints(['nextTab','Category','Q / E'],['decrease','Less','←'],['increase','More','→'],['back','Back','Esc'])
     }
     if(this.page==='garage'){
-      const paint=p.paints[s.carId]
+      const paint=p.paints[s.carId],tuneLabel=lineup[s.carId].tuned?'Performance version':'Clubsport tune'
       body='<div class="stack"><div class="kicker">Verona &nbsp; / &nbsp; '+car.year+'</div><div class="subhead">'+car.name+'</div><div class="detail">'+car.type+'</div>'+
        stats([['Power',car.power+' hp'],['Curb weight',car.weight.toLocaleString('en-US')+' kg'],['Top speed',Math.round(car.speed*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')]])+
        '<div class="kicker">'+colours[paint][0]+'</div><div class="swatches">'+colours.map(([label,hex],i)=>'<button data-action="paint-'+i+'" aria-label="'+label+'" title="'+label+'" class="swatch '+(i===paint?'on':'')+'" style="--color:'+hex+'"></button>').join('')+'</div>'+
-       lineup.map((v,i)=>gate('car',i,v.name,row('car-'+i,v.name,'#0'+(i+1),s.carId===i?icon('check'):''))).join('')+
-       gate('tune',s.carId,'Clubsport tune',adjust('tune','Clubsport tune',p.tunes[s.carId]?'On':'Off','tune'))+
+       garage.map((i,n)=>gate('car',i,lineup[i].name,row('car-'+i,lineup[i].name,'#0'+(n+1),s.carId===i?icon('check'):''))).join('')+
+       gate('tune',s.carId,tuneLabel,adjust('tune',tuneLabel,p.tunes[s.carId]?'On':'Off','tune'))+
        row('workshop','Customise','tune',icon('arrow',15))+'</div>'
       footer=hints(['decrease','Paint','←'],['increase','Paint','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
@@ -583,7 +583,7 @@ export class Menu {
     if(name.startsWith('car-')){
       const id=Number(name.slice(4))
       this.busy=true
-      try{await app.select(id);this.index=id;this.build()}finally{this.busy=false}
+      try{await app.select(id);this.index=garage.indexOf(id);this.build()}finally{this.busy=false}
       return
     }
     if(name==='factory'||name==='repaint'||name.startsWith('order-')){

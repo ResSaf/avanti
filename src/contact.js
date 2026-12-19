@@ -1,4 +1,4 @@
-import {lineup} from './motor.js'
+import {lineup,kinOf} from './motor.js'
 import {setup} from './chassis.js'
 import {impactRide} from './ride.js'
 import {LENGTH,RAIL,PAVE,heading,curve,roadPoint,blend,bridges,tunnels,clamp,smooth} from './route.js'
@@ -11,7 +11,7 @@ export const WRECK_DELTA_V=15
 // (forward,right). At the renderer boundary only, convert to (x, y, z).
 const hulls=setup.map((cfg,i)=>{
   const w=lineup[i].edge-.011,n=cfg.nose-.028,b=cfg.tail-.018
-  const shoulder=i===0 ? .178:i===1 ? .137:.091
+  const shoulder=[.178,.137,.091][kinOf(i)]
   return [[n,-w+shoulder],[n,w-shoulder],[n-.298,w],[-b+.232,w],[-b,w-shoulder],[-b,-w+shoulder],[-b+.232,-w],[n-.298,-w]]
 })
 

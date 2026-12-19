@@ -1,6 +1,7 @@
 import {LENGTH,STAGE,clamp,mix} from './route.js'
 import {stageCode,stageStart} from './stages.js'
 import {binary} from './asset.js'
+import {lineup} from './motor.js'
 
 // One personal best across all three cars. A 13 minute drive takes roughly
 // 150 KiB before base64 encoding. Long runs compact in place, keeping a hard
@@ -98,7 +99,7 @@ export class GhostLine{
     this.from=(code>>4)*STAGE
     this.to=code?(code&15)*STAGE:LENGTH
     if(v.getUint32(0,true)!==MAGIC||v.getUint16(12,true)!==LENGTH||n<2||n>CAP||this.from>=this.to||this.to>LENGTH||
-       n*SIZE+HEADER!==v.byteLength||this.id>2||hash(v)!==v.getUint32(8,true))throw Error('Incompatible drive')
+       n*SIZE+HEADER!==v.byteLength||!lineup[this.id]||hash(v)!==v.getUint32(8,true))throw Error('Incompatible drive')
     // Keep an index of the first frame to set each new distance record.
     // Even an accelerating car at the starting line gets a sub-frame split.
     this.gates=new Uint16Array(n)

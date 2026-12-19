@@ -22,7 +22,7 @@ async function bodies(){
   globalThis.fetch=async path=>new Response(await readFile(new URL('../public/'+path,import.meta.url)))
   try{
     const list=[]
-    for(let id=0;id<lineup.length;id++)list.push([await vehicleData(id),await vehicleData(id,true)])
+    for(let id=0;id<3;id++)list.push([await vehicleData(id),await vehicleData(id,true)])
     return list
   }finally{globalThis.fetch=original}
 }

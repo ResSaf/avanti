@@ -2,7 +2,7 @@
 // Identify its vertex spans once, before damage can deform the body. The
 // blade, stays, seals and pinned hinges are all part of one indexed draw.
 function locateWing(data){
-  if(data.lite||data.id!==0)return
+  if(data.lite||(data.variant??data.id)!==0)return
   const {position,finish}=data.body.attributes
   const p=position.array,f=finish.array
   let i=0

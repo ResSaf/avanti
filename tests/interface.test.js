@@ -418,19 +418,21 @@ test('The three garage orders persist independently, with both directions and pe
     uniqueIds()
   }
   const b=new Strada()
-  assert.deepEqual(b.prefs.designs,[[1,2,1],[2,2,1],[3,2,1]])
+  assert.deepEqual(b.prefs.designs.slice(0,3),[[1,2,1],[2,2,1],[3,2,1]])
+  assert.deepEqual(b.prefs.designs[6],[0,0,0])
   await m.act('car-1')
   await m.act('workshop')
   await m.act('factory')
   assert.deepEqual(a.game.car.order,[0,0,0])
   assert.equal(a.game.car.tint,lineup[1].tint)
-  assert.deepEqual(new Strada().prefs.designs,[[1,2,1],[0,0,0],[3,2,1]])
+  assert.deepEqual(new Strada().prefs.designs.slice(0,3),[[1,2,1],[0,0,0],[3,2,1]])
 })
 test('Paint, trim and wheel preferences reject malformed storage fields',()=>{
   saved.set('strada-passo-sera-1',JSON.stringify({paints:['map',null,7],designs:[[2,1,-1],{},['2',100,2]]}))
   const p=new Strada().prefs
-  assert.deepEqual(p.paints,[lineup[0].tint,lineup[1].tint,7])
-  assert.deepEqual(p.designs,[[2,1,0],[0,0,0],[0,0,2]])
+  assert.deepEqual(p.paints.slice(0,3),[lineup[0].tint,lineup[1].tint,7])
+  assert.equal(p.paints[6],lineup[6].tint)
+  assert.deepEqual(p.designs.slice(0,3),[[2,1,0],[0,0,0],[0,0,2]])
 })
 
 test('The photo camera keeps its aperture and subject while cycling views',()=>{
@@ -832,12 +834,12 @@ test('A new player starts in the Strale with two stages, sees what opens the res
   assert.match(m.root.textContent,/Clean hands.*Unlocked Val di Rocca/)
   await m.act('stages')
   assert.equal(m.root.querySelectorAll('[data-action^="stage-"]').length,4)
-  // The garage offers the one car and names what opens the others and the tune.
+  // The garage offers the Strale and the Corrente, and names what opens the others and the tune.
   await m.act('restartNow')
   assert.deepEqual(a.unlocked,[])
   a.action('pause')
   await m.act('garage')
-  assert.equal(m.root.querySelectorAll('[data-action^="car-"]').length,1)
+  assert.deepEqual([...m.root.querySelectorAll('[data-action^="car-"]')].map(b=>b.dataset.action),['car-2','car-6'])
   assert.match(m.root.textContent,/Corsa 6S.*Finish three different stages/)
   assert.match(m.root.textContent,/Clubsport tune.*Beat the pace car on any stage/)
   await m.act('car-0')

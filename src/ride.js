@@ -8,6 +8,7 @@ const {abs,exp,max,min}=Math
 // Nominal speed at which a *deep* film starts to lift an unloaded tread.
 // The wide track rubber clears water less readily than the narrower tyres.
 const skimStart=[33,30.5,34]
+skimStart[6]=31.5
 
 // Match the STR1 hub coordinates and the additional 34 mm wet tread offset
 // in contact-trails. These positions are relative to the body origin, which
@@ -15,6 +16,7 @@ const skimStart=[33,30.5,34]
 const patches=[
   [.842,-1.202,1.338], [.885,-1.317,1.453], [.823,-1.177,1.313]
 ].map(([hub,f,r])=>({x:Math.fround(hub)+.034,f:Math.fround(f),r:Math.fround(r)}))
+patches[6]={x:Math.fround(.847)+.034,f:Math.fround(-1.407),r:Math.fround(1.543)}
 
 function wheel(x,z){
   return {x,z,d:0,l:0,load:0,grip:1,shoulder:0,paint:0,puddle:0,film:0,

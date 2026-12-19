@@ -18,7 +18,7 @@ export class MotorSynth{
     this.rate=sampleRate
     this.r=1/sampleRate
     this.cars=bank.cars
-    this.id=0
+    this.id=this.source=0
     this.power=new Power(sampleRate,bank)
     this.surface=new Surface(sampleRate,bank)
     this.traffic=new Traffic(sampleRate,bank)
@@ -60,8 +60,10 @@ export class MotorSynth{
     if(this.envelope<.0001)this.val.set(data)
     if(data[40]&&data[40]!==this.target[40]&&this.control&&this.envelope>.17)this.weather.reverse(data[40])
     const id=data[29]|0
-    if(id!==this.id&&this.cars[id]){
-      this.id=id
+    if(id!==this.source){
+      // Cars without a combustion model keep the first cabin's acoustics.
+      this.source=id
+      this.id=this.cars[id]?id:0
       this.power.select(id)
     }
     this.target.set(data)

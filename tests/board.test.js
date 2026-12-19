@@ -69,6 +69,11 @@ test('Runs are ranked, a player keeps only the faster one and names come from th
   assert.deepEqual([r.mine.rank,r.rows.map(x=>x.time)],[1,[90,100]])
   r=await send({op:'submit',stage:'s1',code:c,car:0,tune:0,ghost:pack(drive('s1',95,{car:0}))})
   assert.equal(r.mine.rank,2)
+  // The Corrente is accepted as itself, a car number that does not exist is not.
+  const d=(await profile({op:'create',name:'Dino'})).code
+  assert.equal((await send({op:'submit',stage:'s4',code:d,car:4,tune:0,ghost:pack(drive('s4',99,{car:2}))})).status,400)
+  const e=await send({op:'submit',stage:'s4',code:d,car:6,tune:1,ghost:pack(drive('s4',99,{car:6}))})
+  assert.deepEqual([e.status,e.mine.rank,e.rows[0].car,e.rows[0].tune],[200,1,6,1])
   assert.deepEqual(r.rows.map(x=>[x.name,x.time,x.car,x.tune]),[['',90,2,1],['Cleo',95,0,0],['Anna',100,2,0]])
   // A slower run changes nothing. A faster one replaces it and keeps its link.
   const before=r.rows[2].id

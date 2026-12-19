@@ -1,4 +1,4 @@
-import {lineup} from './motor.js'
+import {lineup,clubsport} from './motor.js'
 import {stages,stageById} from './stages.js'
 import {weatherNames} from './climate.js'
 
@@ -7,7 +7,8 @@ import {weatherNames} from './climate.js'
 // the tuned variants are earned. The saved record is one small JSON
 // document, so it can later be kept on a server as well as in the browser.
 export const START_CAR=2
-const open=[['car',START_CAR],['stage','s1'],['stage','s2']]
+// The Strale and the electric Corrente are in the garage from the first day.
+const open=[['car',START_CAR],['car',6],['stage','s1'],['stage','s2']]
 const sprints=['s1','s2','s3','s4','s5','s6']
 export const achievements=[
   {id:'first',name:'First run',text:'Finish any stage.',unlocks:[['stage','s3']]},
@@ -18,7 +19,7 @@ export const achievements=[
   {id:'six',name:'Six sectors',text:'Finish all six sprint stages.',unlocks:[['stage','lakes'],['stage','valley'],['stage','coast']]},
   {id:'double',name:'Going long',text:'Finish a two-sector stage.',unlocks:[['stage','climb']]},
   {id:'climb',name:'The long climb',text:'Finish The long climb.',unlocks:[['mode','tour']]},
-  {id:'tour',name:'Lake to lighthouse',text:'Finish the whole road against the clock.',unlocks:[]},
+  {id:'tour',name:'Lake to lighthouse',text:'Finish the whole road against the clock.',unlocks:[['tune',6]]},
   {id:'tourist',name:'Sunday drive',text:'Drive the whole road in free drive.',unlocks:[['mode','race']]},
   {id:'podium',name:'Podium',text:'Finish a road race in the top three.',unlocks:[['car',1]]},
   {id:'winner',name:'First across',text:'Win a road race.',unlocks:[]},
@@ -32,7 +33,7 @@ const same=(a,kind,id)=>a[0]===kind&&a[1]===id
 export function rewardName([kind,id]){
   if(kind==='stage')return stageById(id)?.name??'Stage'
   if(kind==='car')return lineup[id].name
-  if(kind==='tune')return lineup[id].name+' Clubsport'
+  if(kind==='tune')return clubsport[id].name
   return id==='race'?'Road race':'The whole road'
 }
 // What each achievement asks of the saved record.

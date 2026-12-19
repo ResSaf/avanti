@@ -270,6 +270,8 @@ export class SonicState{
     for(let i=0;i<voices.length;i++){
       const k=i<2?21+i*4:50+(i-2)*4,q=62+i*4,t=voices[i]
       if(!t){p[k]=0;continue}
+      // An electric car passes without an exhaust note.
+      if((t.variant??t.id)>5){p[k]=0;continue}
       const dz=t.d-s.d,dx=t.l-s.l
       const sideways=dx*cy-dz*sy,ahead=dx*sy+dz*cy
       const dist=hypot(dx,dz),inv=1/max(2.6,dist)

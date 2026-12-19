@@ -1,6 +1,7 @@
 import {clamp,curve,LENGTH} from './route.js'
 import {receiveReaction} from './contact.js'
 import {designFor} from './livery.js'
+import {garage} from './motor.js'
 
 const {abs,round,sin,cos,min,max,exp,PI}=Math
 const TAU=2*PI
@@ -60,7 +61,7 @@ export function readFrame(data){
   try{row=JSON.parse(data)}catch{return null}
   if(!Array.isArray(row)||row.length<26||row.length>27||!row.slice(0,25).every(Number.isFinite))return null
   const [version,stamp,id,tint,a,b,c,d,l,speed,sideVel,yaw,rot,steer,pitch,roll,heave,brake,frontWheel,rearWheel,flags,life,ack,tyres,damage,hits]=row
-  if(!(version===1&&row.length===26||version===2&&row.length===27)||!whole(stamp,9e15)||!whole(id,2)||!whole(tint,7)||!whole(flags,31)||
+  if(!(version===1&&row.length===26||version===2&&row.length===27)||!whole(stamp,9e15)||!garage.includes(id)||!whole(tint,7)||!whole(flags,31)||
     !valid(d,0,LENGTH)||abs(l)>6||abs(speed)>140||abs(sideVel)>120||abs(yaw)>3.143||abs(rot)>5||
     abs(steer)>1.4||abs(pitch)>1||abs(roll)>1||abs(heave)>1||!valid(brake,0,1)||
     abs(frontWheel)>3.143||abs(rearWheel)>3.143||!whole(life,1e9)||!whole(ack,1e9)||

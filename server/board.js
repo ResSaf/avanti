@@ -92,7 +92,7 @@ async function route(req,env,now){
   }
   if(msg.op==='board')return json(await table(db,msg.stage,player))
   if(msg.op==='submit'){
-    if(!player||![0,1,2].includes(msg.car)||![0,1].includes(msg.tune))return json({error:'request'},400)
+    if(!player||![0,1,2,6].includes(msg.car)||![0,1].includes(msg.tune))return json({error:'request'},400)
     const time=driveTime(unpack(msg.ghost),msg.stage,msg.car)
     if(!time)return json({error:'drive'},422)
     // Keep one run per player and stage, and only ever the faster one.

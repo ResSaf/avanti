@@ -54,6 +54,7 @@ function settings(){
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
   p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
   p.tunes=lineup.map((_,i)=>data.tunes?.[i]===true)
+  if(!lineup[p.car])p.car=0
   return p
 }
 function fatal(e){
@@ -183,7 +184,7 @@ export class Strada {
     const g=this.game,s=this.state
     g.scale=1;g.nature.density=1;g.resize()
     window.show=(d=0,style='afternoon',view=0,orb=null,l=1.38)=>{
-      s.select(g.car.data.id)
+      s.select(g.car.data.variant??g.car.data.id)
       s.weather=g.rig.weather
       s.reset(d);s.l=l;s.lamps=tunnelShade(d)
       g.rig.style=style;g.camIndex=view

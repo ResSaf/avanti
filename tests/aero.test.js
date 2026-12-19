@@ -11,7 +11,7 @@ async function load(){
   globalThis.fetch=async path=>new Response(await readFile(new URL('../public/'+path,import.meta.url)))
   try{
     const cars=[]
-    for(let i=0;i<lineup.length;i++)cars.push([await vehicleData(i),await vehicleData(i,true)])
+    for(let i=0;i<3;i++)cars.push([await vehicleData(i),await vehicleData(i,true)])
     return cars
   }finally{globalThis.fetch=original}
 }

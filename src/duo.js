@@ -2,7 +2,7 @@ import {PrivateLink,arrival,normalizeCode,roomText,validTicket} from './private-
 import {RoadPair,readFrame} from './road-pair.js'
 import {scanCode} from './invite-qr.js'
 import {sections,stageAt,STAGE,LENGTH,clamp} from './route.js'
-import {lineup} from './motor.js'
+import {lineup,garage} from './motor.js'
 import {icon} from './icons.js'
 
 const hostStore='strada-host-v1',roomStore='strada-drive-v1'
@@ -271,7 +271,8 @@ export class Duo{
       this.busy=true
       if($('driveCode'))this.code=normalizeCode($('driveCode').value)
       this.refresh(true)
-      try{await a.select((a.state.carId+step+3)%3)}catch{this.notice='Car unavailable. Try again.'}
+      const own=garage.filter(id=>a.progress?.has('car',id)??true),at=own.indexOf(a.state.carId)
+      try{await a.select(own[(at+step+own.length)%own.length])}catch{this.notice='Car unavailable. Try again.'}
       finally{this.busy=false}
     }
     if(name==='remember'){

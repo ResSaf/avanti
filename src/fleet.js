@@ -19,3 +19,9 @@ export const fleetKey=t=>t.variant??t.id
 export function fetchFleet(load){
   return Promise.all(Array.from({length:3+localVehicles.length},(_,i)=>load(i,true)))
 }
+// Later player cars have light models too, for reflections, ghosts and a
+// second driver. They load beside the fleet under their own numbers.
+export async function fetchGarage(load,ids){
+  const later=ids.filter(id=>id>=3+localVehicles.length)
+  return Promise.all(later.map(async id=>[id,await load(id,true)]))
+}

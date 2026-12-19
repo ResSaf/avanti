@@ -3,7 +3,7 @@
 Model space uses metres, X across, +Y forward and Z up. Blender 5.2 example
     blender -b --factory-startup --threads 2 --python-exit-code 1 --python art/coachwork.py
 
-A full build writes art/Verona.blend and public/models/{0,1,2}{,-lite}.car.
+A full build writes art/Verona.blend and public/models/{0,1,2,6}{,-lite}.car.
 Use a trailing "-- 1" to export only the Falco, "body" or "low" to limit the
 detail level, and "preview" to target temp/v*.car instead of the game.
 "quick" skips the occlusion bake and always implies preview.
@@ -38,6 +38,7 @@ scene.name='Verona · Coachworks'
 
 MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente')
 LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white')
+FILES = (0,1,2,6)  # 3 to 5 are the local traffic bodies from viaggio.py
 material_cache = {}
 # Fixed shader slot order shared with motor.js and calipers.js.
 MATS = [
@@ -3234,10 +3235,10 @@ def pivot(name,parent,group,position,size):
 def workshop(root,body,wheels):
     """Poseable local-space parts in the .blend, after writing the game packet."""
     prefix=MODELS[car]+'  /  '
-    root.color_tag=('COLOR_05','COLOR_01','COLOR_04')[car]
+    root.color_tag=('COLOR_05','COLOR_01','COLOR_04','COLOR_06')[car]
     base=pivot(root.name,None,root,(3.51*(car-1),0,0),.7)
     base['Wheelbase (m)']=wb
-    base['Game model']=f'{car}.car'
+    base['Game model']=f'{FILES[car]}.car'
     carrier=pivot(prefix+'Sprung body',base,body,(0,0,.402),.39)
     body.name=prefix+'Body'
     # Keep one editable forging per chassis. The carrier moves the caliper
@@ -3344,7 +3345,7 @@ def build(i,low):
     col=wheels=collection('Wheel master',root)
     wheel()
     data=struct.pack('<4s6f',b'STR1',hub,wr,wf,-axles[0],-axles[1],-tail)+packet(body)+packet(wheels)
-    path=ROOT/'public'/'models'/('%s%s.car'%(i,'-lite' if low else ''))
+    path=ROOT/'public'/'models'/('%s%s.car'%(FILES[i],'-lite' if low else ''))
     if preview:path=ROOT/'temp'/('v'+path.name)
     path.parent.mkdir(parents=True,exist_ok=True)
     path.write_bytes(data)

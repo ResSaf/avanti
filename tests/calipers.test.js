@@ -12,7 +12,7 @@ async function readCars(){
   globalThis.fetch=async path=>new Response(await readFile(new URL('../public/'+path,import.meta.url)))
   try{
     const cars=[]
-    for(let id=0;id<lineup.length;id++){
+    for(let id=0;id<3;id++){
       cars.push({hero:await vehicleData(id),traffic:await vehicleData(id,true)})
     }
     return cars

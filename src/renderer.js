@@ -22,7 +22,7 @@ import {surfaceMaterials} from './surface.js'
 import {Landscape} from './landscape.js'
 import {corridor} from './road.js'
 import {RoadBands} from './road-bands.js'
-import {vehicleData,Motor,lineup} from './motor.js'
+import {vehicleData,Motor,lineup,garage} from './motor.js'
 import {ContactTrails} from './contact-trails.js'
 import {Leaves} from './leaves.js'
 import {Rainfall} from './weather.js'
@@ -35,7 +35,7 @@ import {loadTunnels} from './tunnels.js'
 import {Rival} from './rival.js'
 import {loadForte} from './forte.js'
 import {loadPorto} from './porto.js'
-import {fleetKey,fetchFleet} from './fleet.js'
+import {fleetKey,fetchFleet,fetchGarage} from './fleet.js'
 import {loadCascata} from './cascata.js'
 import {loadObservatory} from './osservatorio.js'
 import {loadTiming} from './cronometro.js'
@@ -129,7 +129,10 @@ export class Renderer {
     const [maps,data,habitat,lite,loam,windTable]=await Promise.all([
       fetchMaps([...surfaceFiles,'botany.webp'],notify,images),
       vehicleData(0).then(v=>{notify();return v}),habitatData(),
-      fetchFleet(vehicleData),boscoData().then(t=>{notify();return t}),ondaData().then(t=>{notify();return t})
+      fetchFleet(vehicleData).then(async fleet=>{
+        for(const [id,model] of await fetchGarage(vehicleData,garage))fleet[id]=model
+        return fleet
+      }),boscoData().then(t=>{notify();return t}),ondaData().then(t=>{notify();return t})
     ])
     maps.bosco={value:loam}
     maps.onda={value:windTable}
@@ -137,7 +140,7 @@ export class Renderer {
     this.rival=new Rival(this.scene,lite)
     this.trafficPool=new Map()
     this.localCars=[]
-    this.standby=lite.map(()=>[])
+    this.standby=Array.from(lite,()=>[])
     this.trafficLookup=t=>this.trafficPool.get(t)
     maps.signs={value:signage()}
     this.preloadMaps=Object.keys(maps)

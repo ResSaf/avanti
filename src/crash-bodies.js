@@ -1,6 +1,6 @@
 import {Quaternion,Vector3} from 'three'
 import {clamp} from './route.js'
-import {lineup} from './motor.js'
+import {lineup,kinOf} from './motor.js'
 import {setup} from './chassis.js'
 import {skinFor,uncrumple} from './crash-skin.js'
 import {support,align} from './debris.js'
@@ -21,10 +21,12 @@ const cabins=[
   {roof:1.647,lip:.891,glass:-1.19,cowl:1.083,start:-.235,end:1.73,hatch:1.017,shoulder:3.52},
   {roof:1.742,lip:.873,glass:-1.69,cowl:1.066,start:-.51,end:2.035,hatch:.983,shoulder:4.87}
 ]
-const hulls=Array.from({length:6},(_,index)=>{
-  const id=index%3,{nose,tail}=setup[id]
+const hulls=Array.from({length:7},(_,index)=>{
+  // 0 to 2 and their local traffic variants 3 to 5; later player cars keep
+  // their own length and width on the planes of the car they derive from.
+  const own=index>5,id=kinOf(index),{nose,tail}=setup[own?index:id]
   const cabin=cabins[index-3]
-  const width=lineup[id].edge-.011,roof=cabin?.roof??[1.313,1.251,1.274][id]
+  const width=lineup[own?index:id].edge-.011,roof=cabin?.roof??(own?1.378:[1.313,1.251,1.274][id])
   const shoulder=[.178,.137,.091][id]
   const planes=[]
   function plane(x,y,z,d){

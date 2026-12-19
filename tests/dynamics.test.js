@@ -66,7 +66,7 @@ test('A parked chassis stays quiet on a grade and cannot reverse through the sta
 
 test('All three powertrains launch, shift and load their rear suspension differently',()=>{
   const times=[]
-  for(let car=0;car<lineup.length;car++){
+  for(let car=0;car<3;car++){
     const {s,get}=fixture({car})
     let peakPitch=0,peakTcs=0
     while(s.kmh<100&&s.time<7){

@@ -1,0 +1,11 @@
+// Cloudflare deployment for Avanti!: the built game in dist/ plus the
+// Worker in server/index.js on the same origin.
+{
+  "name": "avanti",
+  "main": "server/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS"
+  }
+}

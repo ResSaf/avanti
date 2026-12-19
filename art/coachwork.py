@@ -738,7 +738,7 @@ def glasshouseSections():
             [(S(-1.72),.638),(S(-1.41),.626),(S(-1.13),.6),(S(-.83),.58),(S(-.43),.586),(S(.16),.592),(S(.453),.626),(S(.737),.684),(S(1.132),.766)],
             [(S(-1.72),.087),(S(-.74),.039),(S(-.15),-.021),(S(.30),-.101),(S(.84),-.215),(S(1.132),-.286)],
             [(S(-1.72),.82),(S(-1.14),.86),(S(-.55),.857),(S(.11),.856),(S(.63),.843),(S(1.132),.803)],
-            [(S(-1.565),S(-.565),.884),(S(.243),S(.977),.956)],(S(-1.19),.86))
+            [(S(-1.565),S(-.565),.884),(S(.243),S(.977),.956)],(S(-1.19),S(.86)))
     if car==0:
         return (
             [(-1.72,.903),(-1.55,.982),(-1.31,1.065),(-.98,1.175),(-.664,1.264),(-.405,1.304),(-.12,1.315),(.148,1.302),(.305,1.257),(.5,1.145),(.76,.966),(.968,.836),(1.132,.729)],
@@ -989,7 +989,7 @@ def registration():
     if lod:
         block('20 · Plate surround',pt(0,z,-.012),(.543,.025,.139),PIANO)
         block('20 · Number plate',pt(0,z),(.51,.024,.115),IVORY)
-        legend('20 · Registration',('VR 518 CS','VR 702 FR','VR 362 ST')[kin],lambda x,y,d:(x,tail+offset-.014,y),0,z-.002,.072,.036,.051,.0095,DARK)
+        legend('20 · Registration',('VR 300 CE' if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),lambda x,y,d:(x,tail+offset-.014,y),0,z-.002,.072,.036,.051,.0095,DARK)
         for side in (-1,1):
             block('20 · Country band',pt(.234*side,z,.014),(.039,.003,.114),BLUE)
         return
@@ -1000,7 +1000,7 @@ def registration():
         plate('20 · Plate country band',rect(.235*s,z,.038,.108,.004,3),lambda x,y,d:pt(x,y,d+.007),BLUE,.002,0)
         lathe('20 · Securing bolt',pt(s*.169,z+.046,.007),'y',[(0,.0045),(.0018,.004),(.002,.0005)],STEEL,8)
         lathe('20 · Star bolt head',pt(s*.169,z+.046,.0091),'y',[(0,.002),(.0002,.0002)],DARK,5)
-    legend('20 · Registration',('VR 518 CS','VR 702 FR','VR 362 ST')[kin],
+    legend('20 · Registration',('VR 300 CE' if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),
            lambda x,y,d:pt(x,y,.00825+d),0,z-.002,.072,.036,.051,.0092,DARK,stamped=True)
     legend('20 · Country','I',lambda x,y,d:pt(x,y,.008+d),-.235,z-.024,.026,.008,.01,.004,IVORY)
     legend('20 · Province','VR',lambda x,y,d:pt(x,y,.008+d),.235,z-.022,.016,.009,.014,.0026,IVORY)
@@ -1126,12 +1126,12 @@ def corsaLights():
                  lambda q,v:reverse(x+q,v,.0117),PIANO,rev=s<0)
     if lod:
         legend('22 · Casting','VERONA',lambda x,z,d:lens(x,z,.029+d),0,.678,.0255,.046,.099,.0068,IVORY)
-        legend('22 · Designation','CORSA',lambda x,z,d:onEnd(-1,x,z,.016),-.054,.563,.027,.034,.047,.0062,ALLOY,.35)
-        legend('22 · Displacement','6S',lambda x,z,d:onEnd(-1,x,z,.016),.118,.563,.033,.038,.046,.0074,IVORY,.39)
+        legend('22 · Designation','CORRENTE' if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
+        if car!=3:legend('22 · Displacement','6S',lambda x,z,d:onEnd(-1,x,z,.016),.118,.563,.033,.038,.046,.0074,IVORY,.39)
     else:
         legend('22 · Rear casting  /  Verona','VERONA',lambda x,z,d:lens(x,z,.009+d),0,.679,.0255,.046,.099,.0058,IVORY,raised=True)
-        legend('22 · Type designation  /  Corsa','CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054,.563,.027,.034,.047,.0052,ALLOY,.35,True)
-        legend('22 · Type designation  /  6S','6S',lambda x,z,d:onEnd(-1,x,z,.005+d),.118,.563,.033,.038,.046,.0064,IVORY,.39,True)
+        legend('22 · Type designation  /  Corsa','CORRENTE' if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054 if car!=3 else 0,.563,.027,.034,.047,.0052,ALLOY,.35,True)
+        if car!=3:legend('22 · Type designation  /  6S','6S',lambda x,z,d:onEnd(-1,x,z,.005+d),.118,.563,.033,.038,.046,.0064,IVORY,.39,True)
 
 
 def liftWing():
@@ -1403,6 +1403,7 @@ def mirrors():
     # A two-part aerodynamic shell pinches down to the mounting arm.
     y0=(.426,.511,.346)[kin]
     z0=(.966,.936,.948)[kin]
+    if car==3:y0,z0=station(.426),z0+.034
     for s in (-1,1):
         cx=(.98,1.003,.951)[kin]
         def shell(a,depth):
@@ -1436,6 +1437,9 @@ def flanks():
     # Profiled sill skins are separate, like a replaceable painted rocker cover.
     rear=axles[0]+wr+.051
     front=axles[1]-wf-.051
+    handles=[((-.316,-.259,-.373)[kin],(.727,.651,.684)[kin])]
+    # The four-door has a handle at the trailing edge of each door.
+    if car==3:handles=[(-.02,.765),(-.985,.772)]
     for s in (-1,1):
         def sill(t,v):
             x,z=v
@@ -1455,7 +1459,7 @@ def flanks():
                 grid('14 · Side duct',[-1.,0.,1.],[-1.,0.,1.],lambda u,v:onSide(s,-.746+.092*u+.012*v,.475+.141*v,.012),DARK,rev=s<0)
                 for v in (.35,.419,.487,.555,.603):
                     grid('14 · Cooling vane',[-1.,1.],[-.008,.008],lambda u,t:onSide(s,-.748+.078*u,v+t,.023),STEEL,rev=s<0)
-            else:
+            elif car!=3:
                 def intake(u,v,d):
                     if kin==0:
                         y=mix(-.901+.096*v,-.759+.162*v,u)-.012*sin(pi*v)
@@ -1469,9 +1473,9 @@ def flanks():
                 for k in ([.36] if not car else [.35,.58]):
                     grid('14 · Intake blade',[-.031,.041],V,
                          lambda u,v:intake(k+u+.131*v,v,.037),ALLOY,rev=s<0)
-            yh=(-.316,-.259,-.373)[kin]; zh=(.727,.651,.684)[kin]
-            grid('15 · Door handle',[-.091,.091],[-.016,.016],
-                 lambda u,v:onSide(s,yh+u,zh+v,.016),SILVER if kin==2 else PIANO,rev=s<0)
+            for yh,zh in handles:
+                grid('15 · Door handle',[-.091,.091],[-.016,.016],
+                     lambda u,v:onSide(s,yh+u,zh+v,.016),SILVER if kin==2 else PIANO,rev=s<0)
             continue
         grid('14 · Sill  /  carbon blade',A,
              [(.021,.139),(.068,.112),(.121,.112),(.139,.118),(.141,.126),(.134,.136),(.103,.144),(.034,.144)],sill,CARBON,rev=s<0)
@@ -1486,6 +1490,11 @@ def flanks():
             cut=[(-.427,.742),(-.436,.647),(-.488,.479),(-.505,.385),(-.412,.306),(.004,.25),(.316,.251),(.523,.275),(.626,.336),(.703,.669)]
         elif kin==2:
             cut=[(-.52,.766),(-.581,.612),(-.607,.351),(-.593,.262),(-.52,.251),(.374,.251),(.498,.267),(.567,.342),(.592,.694)]
+        if car==3:
+            # One opening for both doors, from the rear arch to the front wing.
+            cut=[(-.944,.83),(-.966,.74),(-1.007,.64),(-1.061,.5),(-1.1,.35),(-1.097,.282),
+                 (-1.046,.251),(-.8,.243),(-.2,.243),(.4,.246),(.677,.254),
+                 (.765,.275),(.812,.342),(.832,.476),(.848,.609),(.862,.78)]
         # Sample long parts of the cut as well as tight curves to keep the seam
         # on the surface as the door pressing steps in behind the beltline.
         shape=curvepoints(cut,4)
@@ -1499,6 +1508,7 @@ def flanks():
             phi=math.asin(clamp((z-B)/H))
             _,_,_,_,_,(start,stop)=glasshouseSections()
             u=(.34,.311,.284)[kin] if idx==0 else .998
+            if car==3 and idx==0:u=.167
             t1=(.857,.854,.892)[kin]-.161*(1-u)**5-.064*u**7
             station=mix(start+.039,stop-.021,u)
             xg,yg,zg=pillar(station,.976,1)
@@ -1513,14 +1523,19 @@ def flanks():
             if idx==0:outline=arr[::-1]+outline
             else:outline.extend(arr)
         tube('15 · Door  /  shut line',outline,.00265,DARK,5)
+        if car==3:
+            # The centre pillar: the seam between the front and rear door.
+            post=[doorEdge(-.118-.05*(z-.245),z) for z in seq(.245,.845,26)]
+            tube('15 · Door  /  centre shut line',post,.00265,DARK,5)
         # Flush handles are sculpted independently from the body to cast contact shade.
-        yh=(-.316,-.259,-.373)[kin]; zh=(.727,.651,.684)[kin]
-        def grip(u,p):
-            v,d=p
-            a=abs(u)**8
-            return onSide(s,yh+.092*u,zh+.015*v*(1-.38*a)-.006*u,d*(1-.52*a))
-        grid('15 · Door  /  grip pocket',seq(-1,1,16),[(-1,.002),(-.66,.004),(.75,.004),(1,.001)],grip,DARK,rev=s<0)
-        grid('15 · Door  /  handle',seq(-.902,.894,14),[(-.515,.008),(-.232,.013),(.384,.014),(.748,.008)],grip,PAINT if kin!=2 else SILVER,rev=s<0)
+        for yh,zh in handles:
+            def grip(u,p,yh=yh,zh=zh):
+                v,d=p
+                a=abs(u)**8
+                return onSide(s,yh+.092*u,zh+.015*v*(1-.38*a)-.006*u,d*(1-.52*a))
+            grid('15 · Door  /  grip pocket',seq(-1,1,16),[(-1,.002),(-.66,.004),(.75,.004),(1,.001)],grip,DARK,rev=s<0)
+            grid('15 · Door  /  handle',seq(-.902,.894,14),[(-.515,.008),(-.232,.013),(.384,.014),(.748,.008)],grip,PAINT if kin!=2 else SILVER,rev=s<0)
+        if car==3:continue
         # Side intake ahead of the rear tyre. A second blade feeds the upper radiator on R.
         def recess(u,v,d):
             roundness=.112*abs(2*v-1)**8
@@ -1565,6 +1580,8 @@ def flanks():
         # Fill cap sits clear of the arch, on the passenger fender.
         y=(.831,-.978,.696)[kin]
         z=(.651,.719,.638)[kin]
+        # On the Corrente the same round door covers the charging socket.
+        if car==3:y,z=-1.62,.78
         tube('15 · Fuel cap seal',[onSide(1,y+.061*cos(a),z+.056*sin(a),.002) for a in seq(0,tau,36)[:-1]],.00225,DARK,5,True)
         if kin==2:
             tap=onSide(1,y+.042,z,.004)
@@ -1811,6 +1828,31 @@ def corsaOptics():
             grid('44 · Headlamp  /  cornering chip',seq(t-.061,t+.061,3),[(.787,.022),(.689,.022)],radial,IVORY,rev=s<0)
         for t in seq(1.74,2.438,6):
             grid('44 · Headlamp  /  moulded prisms',[t-.017,t+.011],[(.76,.0248),(.721,.0242)],radial,STEEL,rev=s<0)
+
+
+def correnteOptics():
+    # A slim lamp blade on each wing, swept back from the nose, over one
+    # low cooling slot. Nothing else breaks the front.
+    for s in (-1,1):
+        def blade(u,v,d,w):
+            x=mix(.33,.865,u)
+            y=nose-.215-.33*u**1.6+w*(v-.5)*(1-.45*u)
+            return onTop(s*x,y,d)
+        U=seq(0,1,N(22,8));V=seq(0,1,5)
+        grid('44 · Lamp blade  /  housing',U,V,lambda u,v:blade(u,v,.0025,.078),PIANO,rev=s<0)
+        grid('44 · Lamp blade  /  running light',seq(.03,.97,N(20,7)),[.18,.5,.82],lambda u,v:blade(u,v,.0052,.03),WHITE,rev=s<0)
+        if not lod:
+            edge=[blade(u,0,.004,.078) for u in U]+[blade(u,1,.004,.078) for u in U[::-1]]
+            tube('44 · Lamp blade  /  bezel',edge,.0024,ALLOY,5,True)
+    U=seq(-1,1,N(30,10));V=seq(0,1,5)
+    def slot(u,v,d):
+        x=.66*u
+        z=mix(.262+.012*abs(u)**3,.318-.016*abs(u)**3,v)
+        return onEnd(1,x,z,d)
+    grid('44 · Lower intake',U,V,lambda u,v:slot(u,v,.004),DARK,rev=True)
+    if not lod:
+        for v in (.3,.7):
+            tube('44 · Lower intake  /  vane',[slot(u,v,.011) for u in seq(-.94,.94,24)],.0034,ALLOY,5)
 
 
 def bumperReturns():
@@ -2834,7 +2876,7 @@ def trim():
     if car==3:
         # Electric: no intakes for charge air, no exhaust, no lifting wing.
         corsaLights()
-        corsaOptics()
+        correnteOptics()
         bumperReturns()
     elif car==0:
         noseDetails()

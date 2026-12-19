@@ -38,6 +38,20 @@
   .steerButtons #touch button[data-hold="left"],.steerButtons #touch button[data-hold="right"]{display:grid}
   .steerButtons #touch .handSlide{display:none}
   .steerTilt #touch .touchSteer{display:none}
+  /* Tilt steering leaves both thumbs free: brake under the left thumb,
+     accelerator under the right, drawn faint so the road shows through. */
+  .steerTilt #touch .touchDrive{display:contents}
+  .steerTilt #touch .touchDrive button{position:absolute;bottom:var(--safeB)}
+  .steerTilt #touch button.pedal{width:calc(var(--u)*1.7);height:calc(var(--u)*1.74);border-radius:1.15rem;
+    background:#0b11161f;box-shadow:inset 0 0 0 1.5px #eff4f447;opacity:calc(var(--opacity)*.8)}
+  .steerTilt #touch button.pedal svg{opacity:.62}
+  .steerTilt #touch button[data-hold="throttle"]{right:var(--safeR);box-shadow:inset 0 0 0 1.5px #ffcd6466}
+  .steerTilt #touch button[data-hold="brake"]{left:var(--safeL)}
+  .steerTilt #touch button[data-hold="hand"]{right:calc(var(--safeR) + var(--u)*1.7 + clamp(5px,.9vw,13px));opacity:calc(var(--opacity)*.7)}
+  .steerTilt #touch button.pedal.pressed{opacity:1;background:#151d2266}
+  .steerTilt.leftPedals #touch button[data-hold="throttle"]{left:var(--safeL);right:auto}
+  .steerTilt.leftPedals #touch button[data-hold="brake"]{right:var(--safeR);left:auto}
+  .steerTilt.leftPedals #touch button[data-hold="hand"]{left:calc(var(--safeL) + var(--u)*1.7 + clamp(5px,.9vw,13px));right:auto}
   #touch .handSlide{width:calc(var(--u)*2.91);height:calc(var(--u)*1.23);border-radius:calc(var(--u)*.67);position:relative;
     background:radial-gradient(ellipse at 50% 20%,#2e373aaa,#0c131ac9 70%);scale:1}
   #touch .handSlide.pressed{scale:1;background:#0a1119c4;box-shadow:inset 0 0 0 1.5px #faf2db99}
@@ -70,6 +84,7 @@
   #hud .navigator{bottom:calc(var(--safeB) + var(--u)*1.23 + 9px);left:var(--safeL)}
   #hud.leftPedals .instruments{bottom:calc(var(--safeB) + var(--u)*1.23 + 9px)}
   #hud.leftPedals .navigator{bottom:calc(var(--safeB) + var(--u)*1.74 + 6px)}
+  #hud.steerTilt .navigator,#hud.steerTilt .instruments{bottom:calc(var(--safeB) + var(--u)*1.74 + 6px)}
   #hud .corner{right:var(--safeR)}
   #hud .quick{margin-right:0;border-radius:2rem;height:42px;padding:0 4px;gap:0;align-items:center;margin-top:-6px;background:#0e151d75;filter:none}
   #hud .quick button{height:42px;width:42px;color:#fff}

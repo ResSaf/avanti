@@ -66,12 +66,32 @@ export class Input {
       this.deck.end(e.pointerId)
       // A saved tilt choice needs motion access again after each page load,
       // and the browser only grants it from inside a tap.
-      if(ev==='pointerup'&&app.ready&&app.prefs.steering===2&&!this.tilt.active)this.tilt.enable()
+      if(ev==='pointerup'&&app.ready&&app.prefs.steering===2&&!this.tilt.active)this.armTilt()
     })
+    // iOS ignores the viewport's user-scalable=no. Stop pinch and
+    // double-tap zoom here so two thumbs on the pedals never scale the page.
+    for(const type of ['gesturestart','gesturechange','gestureend'])addEventListener(type,e=>e.preventDefault(),{passive:false})
+    addEventListener('touchmove',e=>{if(e.touches?.length>1)e.preventDefault()},{passive:false})
+    addEventListener('dblclick',e=>e.preventDefault())
     addEventListener('resize',()=>this.deck.clear())
     addEventListener('gamepaddisconnected',()=>{this.pad=null;this.pressed=[];this.feedback.attach(null)})
     addEventListener('blur',()=>this.clear())
     addEventListener('contextmenu',e=>{if(e.target.closest?.('#touch'))e.preventDefault()})
+  }
+  // Turn tilt on from a tap. Without motion access or a motion sensor the
+  // player would have no steering, so fall back to the slider and say so.
+  async armTilt(){
+    if(this.arming)return
+    this.arming=true
+    const {app,tilt}=this
+    const ok=await tilt.enable()&&await tilt.confirm(1500)
+    this.arming=false
+    if(ok||app.prefs.steering!==2)return
+    tilt.disable()
+    app.prefs.steering=0
+    app.applyPrefs()
+    app.save()
+    app.hud.toast('Tilt steering is unavailable here. Using the slider.',4)
   }
   clear(){
     this.feedback.stop()

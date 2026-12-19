@@ -3,13 +3,13 @@
 // its recovery code, and the database keeps a hash of that code, never
 // the code itself.
 const ALPHABET='ABCDEFGHJKMNPQRSTVWXYZ23456789'
-const codePattern=/^[A-HJKMNP-TV-Z2-9]{12}$/
+export const codePattern=/^[A-HJKMNP-TV-Z2-9]{12}$/
 const MAX_DATA=8192
-const json=(obj,status=200)=>new Response(JSON.stringify(obj),{
+export const json=(obj,status=200)=>new Response(JSON.stringify(obj),{
   status,headers:{'Content-Type':'application/json;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}
 })
 const utf=new TextEncoder()
-async function digest(key){
+export async function digest(key){
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',utf.encode(key)))
   let t=''
   for(const n of hash)t+=n.toString(16).padStart(2,'0')
@@ -39,9 +39,8 @@ function cleanData(data){
   const text=JSON.stringify(data)
   return text.length<=MAX_DATA?text:null
 }
-async function body(req){
+export async function body(req,max=12288){
   if(!/^application\/json(?:\s*;|$)/i.test(req.headers.get('Content-Type')||''))return
-  const max=12288
   if(+req.headers.get('Content-Length')>max||!req.body)return
   const reader=req.body.getReader(),bytes=new Uint8Array(max)
   let n=0
@@ -55,18 +54,30 @@ async function body(req){
 }
 // The table is created on first use, so a new deployment needs no
 // separate migration step.
-const ready=new WeakMap()
-function prepare(db){
-  if(!ready.has(db))ready.set(db,db.prepare(`CREATE TABLE IF NOT EXISTS player (
+const tables=[`CREATE TABLE IF NOT EXISTS player (
     id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', data TEXT NOT NULL DEFAULT '{}',
-    created INTEGER NOT NULL, updated INTEGER NOT NULL)`).bind().run().catch(e=>{ready.delete(db);throw e}))
+    created INTEGER NOT NULL, updated INTEGER NOT NULL)`,
+  // One best run per player and stage. `id` is the public handle used in
+  // challenge links. It reveals nothing about the player's recovery code.
+  `CREATE TABLE IF NOT EXISTS run (
+    id TEXT PRIMARY KEY, stage TEXT NOT NULL, player TEXT NOT NULL, time REAL NOT NULL,
+    car INTEGER NOT NULL, tune INTEGER NOT NULL, at INTEGER NOT NULL, ghost TEXT NOT NULL,
+    UNIQUE (stage, player))`,
+  'CREATE INDEX IF NOT EXISTS run_board ON run (stage, time)']
+const ready=new WeakMap()
+export function prepare(db){
+  if(!ready.has(db))ready.set(db,(async()=>{for(const sql of tables)await db.prepare(sql).bind().run()})().catch(e=>{ready.delete(db);throw e}))
   return ready.get(db)
+}
+// Same-origin browser requests only.
+export const foreign=req=>{
+  const origin=req.headers.get('Origin')
+  return (origin&&origin!==new URL(req.url).origin)||req.headers.get('Sec-Fetch-Site')==='cross-site'
 }
 const view=row=>({name:row.name,data:JSON.parse(row.data),updated:row.updated})
 async function route(req,env,now){
   if(req.method!=='POST')return json({error:'method'},405)
-  const origin=req.headers.get('Origin')
-  if((origin&&origin!==new URL(req.url).origin)||req.headers.get('Sec-Fetch-Site')==='cross-site')return json({error:'closed'},403)
+  if(foreign(req))return json({error:'closed'},403)
   if(!env.DB)return json({error:'offline'},503)
   let msg
   try{msg=await body(req)}catch{return json({error:'request'},400)}
@@ -103,6 +114,8 @@ async function route(req,env,now){
     return row?json(view(row)):missing()
   }
   if(msg.op==='delete'){
+    // The player's runs leave the leaderboards with the profile.
+    await db.prepare('DELETE FROM run WHERE player=?').bind(id).run()
     const row=await get('DELETE FROM player WHERE id=? RETURNING id',id)
     return row?json({deleted:true}):missing()
   }

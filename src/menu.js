@@ -15,6 +15,7 @@ import {tracks} from './audio.js'
 import {actions,fixedLabels} from './keymap.js'
 import {stages,stageById,stageStart,stageLength} from './stages.js'
 import {achievements,rewardName} from './progress.js'
+import {boards,carName,driver} from './board.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 // A row for something not yet earned. It names what will open it.
@@ -197,7 +198,7 @@ export class Menu {
     const {state:s,prefs:p}=this.app
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=s.car
     const progress=this.app.progress
@@ -305,10 +306,23 @@ export class Menu {
       const time=t=>t?timeStr(t):'—'
       // The page lists every stage, so no personal best belongs to it.
       this.app.trial.stage=null
-      body='<div class="stack"><div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Each stage keeps its own best time and its own rival.</div><br>'+
+      body='<div class="stack">'+row('board','Leaderboards','chequers',icon('arrow',15))+'<div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Each stage keeps its own best time and its own rival.</div><br>'+
         stages.map((stage,i)=>gate('stage',stage.id,stage.name,row('stage-'+stage.id,stage.name,'#'+String(i+1).padStart(2,'0'),km(stageLength(stage)/1000)+' &nbsp; '+time(book.best(stage))))).join('')+
         gate('mode','tour','The whole road',row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best)))+
         row('back','Back','left')+'</div>'
+      footer=backHint
+    }
+    if(this.page==='board'){
+      body=this.app.board.page()
+      footer=hints(['decrease','Stage','←'],['increase','Stage','→'],['select','Race','Enter'],['back','Back','Esc'])
+    }
+    if(this.page==='challenge'){
+      const run=this.app.challenge
+      const where=boards.find(b=>b.id===run.stage)?.name??''
+      body='<div class="stack"><div class="kicker">'+where+'</div><div class="subhead">'+driver(run).replace(/[&<>"']/g,'')+'</div>'+
+        stats([['Time to beat',timeStr(run.time)],['Car',carName(run.car,run.tune)]])+
+        '<div class="detail">You were sent this run. Race its ghost on the same stage, in any car you have.</div><br>'+
+        row('challengeNow','Race this ghost','timer')+row('back','Not now','left')+'</div>'
       footer=backHint
     }
     if(this.page==='profile'){
@@ -366,7 +380,7 @@ export class Menu {
     }else if(this.page==='finish'){
       body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':s.stage?'Stage':'Time trial'):'Drive complete')+'</div><div class="subhead">'+(s.stage?s.stage.name:finishName)+'</div>'+earned+
         stats([['Distance',km((s.goal-s.entry)/1000)],['Time',timeStr(s.timing)],['Peak speed',Math.round(s.peak*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')],s.racing?['Penalties','+'+s.penalty+' s']:['Overtakes',String(s.passes)]])+
-        row('restartNow',s.stage?'Retry stage':s.racing?'Retry trial':'Drive again','restart')+times+(s.racing?row('stages','Choose a stage','timer')+row('freeNow','Free drive','road'):row('stages','Time trial','timer'))+row('photo','Photo mode','photo')+(s.racing?'':row('route','Route map','pin'))+'</div>'
+        row('restartNow',s.stage?'Retry stage':s.racing?'Retry trial':'Drive again','restart')+(s.racing&&this.app.board.cache[s.stage?s.stage.id:'tour']?.mine?row('board-share','Copy challenge link','duoShare'):'')+(this.app.board.notice&&s.racing?'<p class="driveMessage" role="status">'+this.app.board.notice.replace(/[&<>]/g,'')+'</p>':'')+times+(s.racing?row('stages','Choose a stage','timer')+row('freeNow','Free drive','road'):row('stages','Time trial','timer'))+row('photo','Photo mode','photo')+(s.racing?'':row('route','Route map','pin'))+'</div>'
       footer=hints(['select','Select','Enter'])
     }
     if(this.page==='photo'){
@@ -448,6 +462,9 @@ export class Menu {
     }
     if(name==='locked')return
     if(name.startsWith('profile-')){await app.profile.act(name.slice(8));return}
+    if(name.startsWith('board-')){await app.board.act(name.slice(6),step);return}
+    if(name==='board'){this.go('board');app.board.open();return}
+    if(name==='challengeNow'){if(app.challenge)app.board.race(app.challenge,true);return}
     // Nothing locked can be started, whatever sent the action.
     const barred=name.startsWith('stage-')?['stage',name.slice(6)]:name.startsWith('car-')?['car',Number(name.slice(4))]:
       name==='tour'||name==='trialNow'?['mode','tour']:name==='race'||name==='raceNow'?['mode','race']:null
@@ -490,6 +507,7 @@ export class Menu {
       }else if(this.page==='lobby'&&['duo-car','duo-sector'].includes(this.items[this.index]?.dataset.action))this.act('select',right?1:-1)
       else if(this.page==='settings'||this.page==='workshop'&&this.items[this.index]?.dataset.action!=='factory')this.act('select',right?1:-1)
       else if(this.page==='trial')this.act('set-rival',right?1:-1)
+      else if(this.page==='board')this.act('board-stage',right?1:-1)
       else if(this.page==='race')this.act('set-difficulty',right?1:-1)
       return
     }

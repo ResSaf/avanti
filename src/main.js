@@ -12,6 +12,7 @@ import {Trial} from './trial.js'
 import {StageBook,stageStart} from './stages.js'
 import {Progress,START_CAR} from './progress.js'
 import {Profile} from './profile.js'
+import {Board} from './board.js'
 import {climate} from './climate.js'
 import {Renderer} from './renderer.js'
 import {Drive,TICK} from './drive.js'
@@ -73,6 +74,7 @@ export class Strada {
     this.progress=new Progress(staging,staging)
     this.unlocked=[]
     this.profile=new Profile(this,staging)
+    this.board=new Board(this,staging)
     if(!this.progress.has('car',this.prefs.car))this.prefs.car=START_CAR
     this.sectors=new SectorBook(staging)
     this.journey=new Journey(staging)
@@ -134,6 +136,13 @@ export class Strada {
     this.duo.ready()
     // Bring in progress saved on the server. The game does not wait for it.
     this.profile.start()
+    // A challenge link opens on the run it points at.
+    const shared=/^#run=([A-Za-z0-9_-]{12})$/.exec(location.hash||'')
+    if(shared&&!staging)this.board.ghost(shared[1]).then(run=>{
+      if(!run||this.state.started)return
+      this.challenge=run
+      this.menu.show('challenge')
+    })
     if(staging||import.meta.env.DEV||params.has('diagnostics')){
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()
@@ -196,11 +205,14 @@ export class Strada {
   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
   // With no arguments, repeat what is in hand: the same stage in a time
   // trial, otherwise the whole route from the lake.
-  restart(distance,mode=this.state.mode,stage=null){
+  restart(distance,mode=this.state.mode,stage=null,guest=null){
     if(distance===undefined){
       stage=mode==='trial'?this.state.stage:null
       distance=stage?stageStart(stage):0
+      // A retry keeps the run it was racing.
+      guest=this.trial.guest
     }
+    this.trial.guest=mode==='trial'?guest:null
     if(mode!=='trial')stage=null
     this.state.difficulty=this.prefs.difficulty
     this.state.reset(distance,mode,stage)
@@ -406,7 +418,9 @@ export class Strada {
       this.journey.finish(s)
       this.sectors.finish(s,this.trial,this.prefs.rival)
       this.trial.finish(s,this.record,!staging)
-      this.profile.push()
+      // Save progress, then put a new personal best on the leaderboard.
+      const sent=this.trial.sent,board=s.stage?s.stage.id:'tour',car=s.carId,tune=s.tune
+      this.profile.push().then(()=>sent&&this.board.submit(board,car,tune,sent))
       this.menu.show('finish')
     }
   }

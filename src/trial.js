@@ -13,12 +13,12 @@ function hash(view){
   for(let i=12;i<u.length;i++)h=Math.imul(h^u[i],0x1000193)
   return h>>>0
 }
-function encode(data){
+export function encode(data){
   let s=''
   for(let i=0;i<data.length;i+=0x4000)s+=String.fromCharCode(...data.subarray(i,i+0x4000))
   return btoa(s)
 }
-function decode(s){
+export function decode(s){
   if(typeof s!=='string'||s.length>700000)return null
   const raw=atob(s)
   return Uint8Array.from(raw,c=>c.charCodeAt(0))
@@ -34,6 +34,8 @@ export class Recorder{
     this.penalty=0
     this.ms=-1
     this.code=stageCode(s.stage)
+    // A car crosses the line a little past it. The drive ends on the line.
+    this.goal=s.goal??LENGTH
     this.write(s,0)
     this.next=STEP
   }
@@ -47,7 +49,7 @@ export class Recorder{
     }
     const v=this.view,i=HEADER+this.n*SIZE
     v.setUint32(i,ms,true)
-    const cm=Math.round(clamp(s.d,0,LENGTH)*100)
+    const cm=Math.round(clamp(s.d,0,this.goal)*100)
     v.setUint16(i+4,cm&65535,true)
     v.setUint8(i+6,cm>>>16)
     v.setInt16(i+7,Math.round(s.l*1000),true)
@@ -185,7 +187,11 @@ export class Trial{
       if(line.code===stageCode(stage)&&Math.abs(expected-line.duration)<.005)this.best=line
     }catch{ /* A stale record shouldn't prevent a new drive. */ }
   }
+  // A guest is another player's run, from a leaderboard or a challenge
+  // link: {line,label}. It replaces the usual rival on its own stage.
+  get visitor(){return this.guest&&this.guest.line.code===stageCode(this.stage)?this.guest:null}
   target(pref){
+    if(this.visitor)return this.visitor.line
     if(pref===2)return null
     return (pref===0&&this.best)||this.pace||null
   }
@@ -209,15 +215,18 @@ export class Trial{
     const {base,total}=this.window(line)
     line.sample(s.timing+base,o)
     if(s.timing>=total)o.ended=true
-    o.label=line===this.best?'PB':'Pace'
+    o.label=line===this.visitor?.line?this.visitor.label:line===this.best?'PB':'Pace'
     o.delta=s.timing-(line.split(s.d)-base)
     o.target=total
   }
   tick(s){if(this.recorder&&s.racing&&!s.finished)this.recorder.tick(s)}
   finish(s,record,save){
+    // The drive behind a new personal best, encoded for the leaderboard.
+    this.sent=''
     if(this.recorder&&s.racing&&record){
       this.recorder.tick(s)
       const bytes=this.recorder.bytes(s.carId)
+      this.sent=encode(bytes)
       try{
         this.best=new GhostLine(bytes)
         if(save)localStorage.setItem(this.stage?stageKey(this.stage):storageKey,encode(bytes))

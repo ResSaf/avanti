@@ -90,8 +90,10 @@ test('A recorded stage keeps its own start and goal, and a drive for another sta
   trial.select(stage);trial.start(s)
   s.started=true
   for(let t=.5;t<100;t+=.5){Object.assign(s,{d:8000+4000*t/100,runTime:t});trial.tick(s)}
-  Object.assign(s,{d:12000,runTime:100,finished:true})
+  // The car is past the line when the finish is recorded, as in the game.
+  Object.assign(s,{d:12000.4,runTime:100,finished:true})
   trial.finish(s,true,true)
+  assert.equal(trial.best.to,12000)
   assert.equal(trial.best.duration,100)
   assert.deepEqual([...saved.keys()],['avanti-ghost-s3'])
   // A fresh session loads it for this stage only, and only with the matching time.

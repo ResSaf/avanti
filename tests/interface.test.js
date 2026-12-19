@@ -873,3 +873,78 @@ test('An earned tune switches on in the garage, changes the car and is remembere
   assert.equal(s.tune,0)
   m.close()
 })
+test('A personal best reaches the leaderboard, and another player races its ghost from the board and from a link',async t=>{
+  const {DatabaseSync}=await import('node:sqlite')
+  const {player}=await import('../server/player.js')
+  const {board}=await import('../server/board.js')
+  const db=new DatabaseSync(':memory:')
+  const DB={prepare(sql){
+    const query=db.prepare(sql)
+    return {bind(...args){return {async first(){return query.get(...args)??null},async run(){return query.run(...args)},async all(){return {results:query.all(...args)}}}}}
+  }}
+  const files=globalThis.fetch
+  globalThis.fetch=async(path,init)=>{
+    if(!String(path).startsWith('/api/'))return files(path,init)
+    const handler=path==='/api/board'?board:player
+    return handler(new Request('https://avanti.example'+path,{...init,headers:{...init.headers,Origin:'https://avanti.example'}}),{DB})
+  }
+  globalThis.location.origin='https://avanti.example';globalThis.location.pathname='/'
+  t.after(()=>{globalThis.fetch=files;db.close()})
+  const settle=async a=>{for(let i=0;i<6;i++){await a.profile.queue;await new Promise(done=>setTimeout(done,5))}}
+  // First player: drive stage s1 for real samples, finish, and the run is posted.
+  const a=app(),m=a.menu,s=a.state
+  a.action('pause');await m.act('trial');await m.act('stage-s1')
+  s.started=true
+  for(let i=1;i<=200;i++){Object.assign(s,{d:Math.min(3999.9,i*20),runTime:i*.5});a.trial.tick(s)}
+  Object.assign(s,{d:4000.3,runTime:100.5});s.tick()
+  assert.equal(m.page,'finish')
+  assert.equal(a.record,true)
+  await settle(a)
+  assert.equal(a.profile.linked,true)
+  const mine=a.board.cache.s1?.mine
+  assert.equal(mine?.rank,1)
+  assert(Math.abs(mine.time-s.timing)<.002)
+  assert.match(m.root.textContent,/Copy challenge link/)
+  let copied=''
+  Object.defineProperty(globalThis,'navigator',{value:{...globalThis.navigator,clipboard:{writeText:async text=>{copied=text}}},configurable:true})
+  await m.act('board-share')
+  assert.equal(copied,'https://avanti.example/#run='+mine.id)
+  // The board lists it under a generated driver name until a name is set.
+  await m.act('stages');await m.act('board')
+  await settle(a);await new Promise(done=>setTimeout(done,20))
+  assert.equal(m.page,'board')
+  assert.match(m.root.textContent,/Lago di Sera/)
+  assert.match(m.root.textContent,/Driver /)
+  assert.match(m.root.textContent,/place 1/)
+  // Second player on another device: reads the board and races that ghost.
+  const b=app(),n=b.menu,r=b.state
+  assert.equal(b.profile.linked,false)
+  b.action('pause');await n.act('trial');await n.act('board')
+  await new Promise(done=>setTimeout(done,30))
+  assert.equal(n.root.querySelectorAll('[data-action^="board-run-"]').length,1)
+  await n.act('board-run-'+mine.id)
+  assert.equal(n.page,'')
+  assert.equal(r.stage.id,'s1')
+  assert.equal(r.mode,'trial')
+  r.started=true
+  b.trial.show(r,b.prefs.rival)
+  assert.match(r.rival.label,/^Driver /)
+  assert(Math.abs(r.rival.target-mine.time)<.002)
+  // The same run from a challenge link, which may open a stage still locked.
+  const run=await b.board.ghost(mine.id)
+  assert.equal(run.stage,'s1')
+  b.progress.all=false;b.progress.data.done=[]
+  b.challenge={...run,stage:'s1'}
+  b.restart(0,'drive')
+  n.show('challenge')
+  assert.match(n.root.textContent,/Time to beat/)
+  await n.act('challengeNow')
+  assert.equal(r.stage.id,'s1')
+  assert.equal(b.trial.visitor.line,run.line)
+  // Retry keeps the ghost. Choosing another stage drops it.
+  await b.restart()
+  assert.equal(b.trial.visitor?.line,run.line)
+  b.restart(4000,'trial',(await import('../src/stages.js')).stageById('s2'))
+  assert.equal(b.trial.visitor,null)
+  n.close();m.close()
+})

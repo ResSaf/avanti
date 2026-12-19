@@ -133,13 +133,13 @@
 #overlay .scan{display:block;width:clamp(144px,38%,204px);height:auto;flex-shrink:0;border-radius:4px}
 #overlay .pairCode,#overlay .roomCode{font-size:1.4em;font-weight:590;font-variant-numeric:tabular-nums;display:block;letter-spacing:.025em;white-space:nowrap;margin:.33em 0}
 #overlay .pairCode{font-size:2.6em;color:#ffca59;letter-spacing:.08em;margin:.1em .35em .1em 0}
-#driveCode,#inviteUrl{
+#driveCode,#inviteUrl,#overlay input.field{
  font:inherit;font-weight:530;font-size:max(16px,1.22em);background:#d7e8f411;letter-spacing:.085em;
  color:#fff;user-select:text;touch-action:manipulation;min-height:max(3em,48px);outline:0;
  padding:.1em .72em 0;margin:.58em 0 .73em;border:1px solid #d5e0e85c;border-radius:4px;width:100%;
  font-variant-numeric:tabular-nums;
 }
-#driveCode::placeholder{color:#b9c9d3a6}
+#driveCode::placeholder,#overlay input.field::placeholder{color:#b9c9d3a6}
 #driveCode:focus,#inviteUrl:focus{border:1px solid var(--gold);background:#030608c4}
 #inviteUrl{font-size:max(16px,.96em);letter-spacing:0}
 @media (hover:hover) and (pointer:fine){
@@ -250,3 +250,5 @@
 .award.done small{color:var(--gold)}
 .unlockNote{flex-shrink:0;margin:.1em 0 .7em;font-size:clamp(13px,1.1vw,24px);line-height:1.35;color:#fff}
 .unlockNote b{color:var(--gold);font-weight:560}
+#overlay.profile .driveTag{margin-top:1.5em}
+#overlay.profile .driveTag:first-child{margin-top:0}

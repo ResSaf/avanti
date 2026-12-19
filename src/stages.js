@@ -35,6 +35,13 @@ export class StageBook{
     }catch{ /* Timing still works when storage is disabled. */ }
   }
   best(stage){return stage&&this.times[stage.id]||0}
+  // Take the better time per stage from another copy of the book.
+  merge(times){
+    if(!times||typeof times!=='object')return
+    let changed=false
+    for(const {id} of stages)if(clean(times[id])&&(!this.times[id]||times[id]<this.times[id])){this.times[id]=times[id];changed=true}
+    if(changed&&!this.offline)try{localStorage.setItem(key,JSON.stringify(this.times))}catch{}
+  }
   // True when this time is a new personal best for the stage.
   submit(stage,time){
     if(!stage||!clean(time)||this.times[stage.id]&&time>=this.times[stage.id])return false

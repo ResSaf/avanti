@@ -197,7 +197,7 @@ export class Menu {
     const {state:s,prefs:p}=this.app
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=s.car
     const progress=this.app.progress
@@ -213,7 +213,7 @@ export class Menu {
         (s.racing?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
-        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
@@ -311,6 +311,10 @@ export class Menu {
         row('back','Back','left')+'</div>'
       footer=backHint
     }
+    if(this.page==='profile'){
+      body=this.app.profile.page()
+      footer=backHint
+    }
     if(this.page==='awards'){
       const item=a=>'<div class="award'+(progress.earned(a.id)?' done':'')+'">'+icon(progress.earned(a.id)?'check':'lock',18)+
         '<div><b>'+a.name+'</b><p>'+a.text+'</p>'+(a.unlocks.length?'<small>Unlocks '+a.unlocks.map(rewardName).join(', ')+'</small>':'')+'</div></div>'
@@ -378,6 +382,7 @@ export class Menu {
       this.root.innerHTML='<div class="panel">'+brand+'<h1>'+labelsMap[this.page]+'</h1>'+body+'</div><div class="breadcrumb">'+meta+'</div>'+footer
     }
     if(this.page==='lobby')this.app.duo.bind()
+    if(this.page==='profile')this.app.profile.bind()
     if(this.page==='route')drawRoute(s,p.imperial,mark)
     this.items=Array.from(this.root.querySelectorAll('.row'))
     // Keep headings visible on short screens when opening a page. Otherwise
@@ -442,6 +447,7 @@ export class Menu {
       return
     }
     if(name==='locked')return
+    if(name.startsWith('profile-')){await app.profile.act(name.slice(8));return}
     // Nothing locked can be started, whatever sent the action.
     const barred=name.startsWith('stage-')?['stage',name.slice(6)]:name.startsWith('car-')?['car',Number(name.slice(4))]:
       name==='tour'||name==='trialNow'?['mode','tour']:name==='race'||name==='raceNow'?['mode','race']:null

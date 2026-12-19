@@ -90,6 +90,23 @@ export class Progress{
     if(this.offline)return
     try{localStorage.setItem(key,JSON.stringify(this.data))}catch{ /* Kept for this visit. */ }
   }
+  // Join another copy of the record into this one. Nothing is ever lost:
+  // lists are united, the better place and the higher speed are kept.
+  merge(raw){
+    const other=new Progress(true)
+    other.load(raw)
+    const a=this.data,b=other.data
+    for(const list of ['done','finished','paced'])for(const id of b[list])if(!a[list].includes(id))a[list].push(id)
+    for(const id in b.weather){
+      const seen=a.weather[id]??=[]
+      for(const w of b.weather[id])if(!seen.includes(w))seen.push(w)
+    }
+    for(const flag of ['clean','tour','tourist'])a[flag]||=b[flag]
+    if(b.place)a.place=a.place?Math.min(a.place,b.place):b.place
+    a.peak=Math.max(a.peak,b.peak)
+    for(const item of achievements)if(!a.done.includes(item.id)&&tests[item.id](a))a.done.push(item.id)
+    this.save()
+  }
   earned(id){return this.all||this.data.done.includes(id)}
   get count(){return this.all?achievements.length:this.data.done.length}
   has(kind,id){

@@ -11,6 +11,7 @@ import {SectorBook} from './sectors.js'
 import {Trial} from './trial.js'
 import {StageBook,stageStart} from './stages.js'
 import {Progress,START_CAR} from './progress.js'
+import {Profile} from './profile.js'
 import {climate} from './climate.js'
 import {Renderer} from './renderer.js'
 import {Drive,TICK} from './drive.js'
@@ -71,6 +72,7 @@ export class Strada {
     this.stages=new StageBook(staging)
     this.progress=new Progress(staging,staging)
     this.unlocked=[]
+    this.profile=new Profile(this,staging)
     if(!this.progress.has('car',this.prefs.car))this.prefs.car=START_CAR
     this.sectors=new SectorBook(staging)
     this.journey=new Journey(staging)
@@ -130,6 +132,8 @@ export class Strada {
     }
     this.ready=true
     this.duo.ready()
+    // Bring in progress saved on the server. The game does not wait for it.
+    this.profile.start()
     if(staging||import.meta.env.DEV||params.has('diagnostics')){
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()
@@ -402,6 +406,7 @@ export class Strada {
       this.journey.finish(s)
       this.sectors.finish(s,this.trial,this.prefs.rival)
       this.trial.finish(s,this.record,!staging)
+      this.profile.push()
       this.menu.show('finish')
     }
   }

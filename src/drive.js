@@ -65,14 +65,19 @@ export class Drive {
     this.shift=0
     this.rpm=clamp(this.setRatio(true),955,this.maxRPM)
   }
-  reset(distance=0,mode=this.mode){
+  // A stage is a timed run between two sector lines. It only applies to
+  // a time trial that starts on the stage's own line.
+  reset(distance=0,mode=this.mode,stage=null){
     if(mode!=='pair')this.pair=null
-    const d=mode==='race'?0:clamp(distance,0,LENGTH)
+    if(mode!=='trial')stage=null
+    const d=mode==='race'?0:stage?stage.from*STAGE:clamp(distance,0,LENGTH)
+    this.stage=stage
+    this.goal=stage?stage.to*STAGE:LENGTH
     this.hitHistory.clear()
     this.rails=new RailHistory()
     Object.assign(this,{mode,d,l:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
       started:false,finished:false,sector:stageAt(d),entry:d,passes:0,
-      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:d===0,prevHeading:heading(d)})
+      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:d===0||!!stage,prevHeading:heading(d)})
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
     resetTraffic(this,d)
@@ -255,14 +260,14 @@ export class Drive {
     this.peak=max(this.peak,this.kmh)
     this.legPeak=max(this.legPeak,this.kmh)
     this.prevHeading=heading(this.d)
-    if(!this.wrecked&&this.d>=min(LENGTH,(this.sector+1)*STAGE)){
+    if(!this.wrecked&&this.d>=min(this.goal,(this.sector+1)*STAGE)){
       const split=this.timing-this.lastGate
       this.sectorTimes.push(split)
       this.sectorPeaks.push(this.legPeak)
       this.legPeak=0
       this.lastGate=this.timing
       this.sector++
-      if(this.d>=LENGTH){
+      if(this.d>=this.goal){
         this.finished=true
         this.autopilot=false
         this.vel=this.lat=this.sideVel=this.rot=0

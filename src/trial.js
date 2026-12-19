@@ -1,4 +1,5 @@
-import {LENGTH,clamp,mix} from './route.js'
+import {LENGTH,STAGE,clamp,mix} from './route.js'
+import {stageCode,stageStart} from './stages.js'
 import {binary} from './asset.js'
 
 // One personal best across all three cars. A 13 minute drive takes roughly
@@ -22,6 +23,7 @@ function decode(s){
   const raw=atob(s)
   return Uint8Array.from(raw,c=>c.charCodeAt(0))
 }
+const stageKey=stage=>'avanti-ghost-'+stage.id
 const q=(v,scale)=>Math.round(clamp((v||0)*scale,-127,127))
 
 export class Recorder{
@@ -31,6 +33,7 @@ export class Recorder{
     this.step=STEP
     this.penalty=0
     this.ms=-1
+    this.code=stageCode(s.stage)
     this.write(s,0)
     this.next=STEP
   }
@@ -76,6 +79,7 @@ export class Recorder{
     v.setUint32(4,this.n,true)
     v.setUint16(12,LENGTH,true)
     v.setUint8(14,id)
+    v.setUint8(15,this.code)
     v.setUint32(8,hash(new DataView(v.buffer,0,HEADER+this.n*SIZE)),true)
     return new Uint8Array(v.buffer,0,HEADER+this.n*SIZE)
   }
@@ -87,7 +91,11 @@ export class GhostLine{
     const v=this.v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
     const n=this.n=v.getUint32(4,true)
     this.id=v.getUint8(14)
-    if(v.getUint32(0,true)!==MAGIC||v.getUint16(12,true)!==LENGTH||n<2||n>CAP||
+    // Zero is the whole route. Otherwise the first and last sector line.
+    const code=this.code=v.getUint8(15)
+    this.from=(code>>4)*STAGE
+    this.to=code?(code&15)*STAGE:LENGTH
+    if(v.getUint32(0,true)!==MAGIC||v.getUint16(12,true)!==LENGTH||n<2||n>CAP||this.from>=this.to||this.to>LENGTH||
        n*SIZE+HEADER!==v.byteLength||this.id>2||hash(v)!==v.getUint32(8,true))throw Error('Incompatible drive')
     // Keep an index of the first frame to set each new distance record.
     // Even an accelerating car at the starting line gets a sub-frame split.
@@ -97,14 +105,14 @@ export class GhostLine{
     for(let i=0;i<n;i++){
       const mark=this.distance(i),stamp=this.clock(i)
       if(mark>LENGTH||Math.abs(this.v.getInt16(HEADER+i*SIZE+7,true))>6400||
-        (i===0?(mark!==0||stamp!==0):stamp<=t))throw Error('Invalid drive sample')
+        (i===0?(mark!==this.from||stamp!==0):stamp<=t))throw Error('Invalid drive sample')
       if(mark>farthest){
         this.gates[this.count++]=i
         farthest=mark
       }
       d=mark;t=stamp
     }
-    if(d!==LENGTH)throw Error('No finish')
+    if(d!==this.to)throw Error('No finish')
     this.duration=t
   }
   clock(i){return this.v.getUint32(HEADER+i*SIZE,true)*.001}
@@ -113,8 +121,8 @@ export class GhostLine{
     return (this.v.getUint16(offset+4,true)+this.v.getUint8(offset+6)*65536)*.01
   }
   split(d){
-    if(d<=0)return 0
-    if(d>=LENGTH)return this.duration
+    if(d<=this.from)return 0
+    if(d>=this.to)return this.duration
     let low=0,high=this.count-1
     while(high-low>1){
       const k=(low+high)>>>1
@@ -164,11 +172,31 @@ export class Trial{
       if(Math.abs(expected-line.duration)<.005)this.best=line
     }catch{ /* A stale record shouldn't prevent a new drive. */ }
   }
+  // The personal best for the stage in hand. Each stage has its own.
+  get best(){return this.bests?.[this.stage?.id??'full']}
+  set best(line){(this.bests??={})[this.stage?.id??'full']=line}
+  // Choose the stage and load its saved drive, if `expected` seconds
+  // still matches the recorded one.
+  select(stage,expected=0,offline=false){
+    this.stage=stage||null
+    if(!stage||offline||!expected||this.bests?.[stage.id])return
+    try{
+      const line=new GhostLine(decode(localStorage.getItem(stageKey(stage))))
+      if(line.code===stageCode(stage)&&Math.abs(expected-line.duration)<.005)this.best=line
+    }catch{ /* A stale record shouldn't prevent a new drive. */ }
+  }
   target(pref){
     if(pref===2)return null
     return (pref===0&&this.best)||this.pace||null
   }
+  // A rival recorded over the whole route also paces a stage: its clock
+  // is read from the moment it crossed the stage's starting line.
+  window(line){
+    const base=line.split(this.stage?stageStart(this.stage):0)
+    return {base,total:line.split(this.stage?this.stage.to*STAGE:LENGTH)-base}
+  }
   start(s){
+    if(s.racing)this.stage=s.stage||null
     this.recorder=s.racing?new Recorder(s):null
     s.rival=null
   }
@@ -176,10 +204,12 @@ export class Trial{
     const line=s.racing&&this.target(pref)
     if(!line){s.rival=null;return}
     const o=s.rival??={}
-    line.sample(s.timing,o)
+    const {base,total}=this.window(line)
+    line.sample(s.timing+base,o)
+    if(s.timing>=total)o.ended=true
     o.label=line===this.best?'PB':'Pace'
-    o.delta=s.timing-line.split(s.d)
-    o.target=line.duration
+    o.delta=s.timing-(line.split(s.d)-base)
+    o.target=total
   }
   tick(s){if(this.recorder&&s.racing&&!s.finished)this.recorder.tick(s)}
   finish(s,record,save){
@@ -188,7 +218,7 @@ export class Trial{
       const bytes=this.recorder.bytes(s.carId)
       try{
         this.best=new GhostLine(bytes)
-        if(save)localStorage.setItem(storageKey,encode(bytes))
+        if(save)localStorage.setItem(this.stage?stageKey(this.stage):storageKey,encode(bytes))
       }catch{ /* Some private browser sessions disable local storage. */ }
     }
     this.recorder=null

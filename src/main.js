@@ -9,6 +9,7 @@ import {impactRate,captureImpact,wreckDuration} from './incident.js'
 import {designFor,normalizedPaint} from './livery.js'
 import {SectorBook} from './sectors.js'
 import {Trial} from './trial.js'
+import {StageBook,stageStart} from './stages.js'
 import {climate} from './climate.js'
 import {Renderer} from './renderer.js'
 import {Drive,TICK} from './drive.js'
@@ -65,6 +66,7 @@ export class Strada {
     this.hud=new HUD(name=>this.action(name))
     this.state=new Drive((type,data)=>this.event(type,data))
     this.trial=new Trial()
+    this.stages=new StageBook(staging)
     this.sectors=new SectorBook(staging)
     this.journey=new Journey(staging)
     this.audio=new AudioDirector(this.prefs)
@@ -183,9 +185,17 @@ export class Strada {
   invalidate(){this.dirty=true}
   clearInput(){this.pacer.reset();this.input.clear();this.state.request=0;this.step=0;this.last=0;this.resetStats()}
   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
-  restart(distance=0,mode=this.state.mode){
+  // With no arguments, repeat what is in hand: the same stage in a time
+  // trial, otherwise the whole route from the lake.
+  restart(distance,mode=this.state.mode,stage=null){
+    if(distance===undefined){
+      stage=mode==='trial'?this.state.stage:null
+      distance=stage?stageStart(stage):0
+    }
+    if(mode!=='trial')stage=null
     this.state.difficulty=this.prefs.difficulty
-    this.state.reset(distance,mode)
+    this.state.reset(distance,mode,stage)
+    this.trial.select(stage,this.stages.best(stage),staging)
     this.journey.begin(this.state)
     this.trial.start(this.state)
     this.sectors.result=null
@@ -371,7 +381,8 @@ export class Strada {
     if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     if(type==='finish'){
       if(s.pair){this.menu.show('duoFinish');return}
-      if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
+      if(s.racing&&s.valid&&s.stage)this.record=this.stages.submit(s.stage,s.timing)
+      else if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
         this.record=true;this.prefs.best=s.timing;this.save()
       }
       this.journey.finish(s)

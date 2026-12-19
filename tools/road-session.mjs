@@ -285,7 +285,7 @@ try{
     await download.saveAs(png)
     const data=await readFile(png)
     assert.equal(data.readUint32BE(0),0x89504e47)
-    assert.match(download.suggestedFilename(),/^Strada - Lago di Sera - \d+\.png$/i)
+    assert.match(download.suggestedFilename(),/^Avanti - Lago di Sera - \d+\.png$/i)
     result.export=[data.readUInt32BE(16),data.readUInt32BE(20),data.length]
     assert(result.export[0]*result.export[1]>=2070000)
     console.log('Saved',result.export)

@@ -283,7 +283,7 @@ export class Strada {
       if(!blob)throw new Error('Empty image')
       const a=document.createElement('a')
       a.href=URL.createObjectURL(blob)
-      a.download='Strada - '+name+' - '+Date.now()+'.png'
+      a.download='Avanti - '+name+' - '+Date.now()+'.png'
       a.click()
       setTimeout(()=>URL.revokeObjectURL(a.href),3000)
     }catch(error){

@@ -1,4 +1,6 @@
-# STRADA · Passo Sera
+# AVANTI! · Passo Sera
+
+> Avanti! is a fork of [Strada](https://github.com/Leonxlnx/Strada) by Leonxlnx, released under the MIT license. The driving simulation, the road, the cars and the art are his work. This fork adds its own name and will add stages, unlockable car variants, night and fog, and an online leaderboard. The text below is the original Strada documentation and still describes how the game works. Links to the hosted game point to the original Strada site until this fork has its own address.
 
 **[Play Strada in your browser](https://strada-passo-sera.lexn8.chatgpt.site/)** · [Quick start](#development) · [Film notes](FILMS.md) · [MIT license](LICENSE)
 

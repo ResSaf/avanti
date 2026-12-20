@@ -346,6 +346,19 @@ def profiles(i):
             [(-2.274,.194),(-2.08,.195),(-1.4,.221),(-.81,.202),(-.17,.142),(.5,.132),(1.2,.161),(1.54,.151),(1.97,.18),(2.24,.178)],
         ))
         lines=tuple([(station(y),v) for y,v in line.items()] for line in (wide,belt,bonnet,fall,turn))
+        if model==3:
+            # Taut surfacing: no waist between the wheels, a belt that runs
+            # straight from the rear deck to the front wing, and a tighter
+            # turn at the shoulder so the side meets the top on a crisp line.
+            # The corners are squarer in plan and the nose falls less steeply.
+            flat={t0:.958,-2.194:.976,-2.04:.986,-1.73:.986,-1.39:.988,-1.06:.985,-.74:.981,-.44:.978,-.06:.976,.42:.975,.76:.976,
+                1.54:.971,1.85:.954,2.065:.918,2.16:.884,n0:.822}
+            straight={t0:.866,-2.02:.868,-1.66:.868,-1.36:.859,-1.04:.849,-.78:.842,-.36:.829,.15:.814,.52:.803,.9:.792,1.22:.782,
+                1.47:.768,1.67:.735,1.9:.668,2.075:.598,n0:.512}
+            # The bonnet lies nearly level between lower front wings.
+            lid={.84:.834,1.285:.802,1.72:.738,1.967:.678,n0:.606}
+            taut=tuple([(station(y),v) for y,v in line.items()] for line in ({**wide,**flat},{**belt,**straight},{**bonnet,**lid}))
+            return (taut[0],taut[1],taut[2],[(y,v*.72) for y,v in lines[3]],[(y,v*(.72 if y<.3 else .52)) for y,v in lines[4]])
         if model==4:
             # The Vetta: a high waist and bonnet, a blunt nose and a tall tail.
             return (lines[0],
@@ -388,15 +401,15 @@ def top(y,a):
     if k<=.7:
         u=k/.7
         f=smooth((.39,.34,.53)[kin],1,u)
-        crown=(.030,.025,.014)[kin]*u*u*(1-f)
+        crown=(.016 if model==3 else (.030,.025,.014)[kin])*u*u*(1-f)
         x=(W-rx)*u
         z=mix(H,B+rz,f)-crown
         # A soft character line separates the front wings from the bonnet.
         ridge=smooth(.83,1.28,y)*smooth(nose,2.045,y)
-        z+=ridge*(.015,.026,.008)[kin]*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
+        z+=ridge*(.005 if model==3 else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
     else:
         t=(k-.7)/.3*pi*.5
-        power=.692 if kin==2 else 1.
+        power=.692 if kin==2 else .8 if model==3 else 1.
         x=W-rx+rx*abs(sin(t))**power
         z=B+rz*abs(cos(t))**power
     return x*sign(a),z
@@ -405,7 +418,7 @@ def top(y,a):
 def topheight(y,x):
     W=curve(y,width); rx=curve(y,roll)
     if abs(x)<=W-rx:return top(y,abs(x)/(W-rx)*.7)[1]
-    p=.692 if kin==2 else 1.
+    p=.692 if kin==2 else .8 if model==3 else 1.
     return curve(y,waist)+curve(y,shoulder)*max(0,1-((abs(x)-W+rx)/rx)**(2/p))**(.5*p)
 
 
@@ -423,7 +436,7 @@ def sideX(y,z):
     d=archDistance(y,z)
     field=smooth(axles[0]+.31,axles[0]+.65,y)*smooth(axles[1]-.31,axles[1]-.65,y)
     taper=smooth(0,.65,t)*(.113-.033*field)
-    crease=(.021,.038,.010)[kin]*smooth(.068,.32,t)*smooth(.58,.42,t)*field
+    crease=(.007 if model==3 else (.021,.038,.010)[kin])*smooth(.068,.32,t)*smooth(.58,.42,t)*field
     rocker=.023*smooth(.25,.14,z)*field
     if kin==2:
         # Box-flared lips and a flatter door pressing on the 1982 shell.
@@ -768,6 +781,18 @@ def glasshouseSections():
             [(-2.3,.087),(-1.0,.039),(-.2,-.021),(.3,-.1),(.8,-.2),(1.12,-.27)],
             [(-2.3,.84),(-1.4,.87),(-.6,.87),(.2,.87),(.75,.86),(1.12,.82)],
             [(-2.15,-1.05,.884),(.26,.98,.956)],(-1.65,.9))
+    if model==3:
+        # A fastback: the roof runs on in one line to the tail, with no boot
+        # deck and no rear screen. The cabin draws in towards the tail while
+        # the body stays full width, which leaves broad shoulders over the
+        # rear wheels.
+        S=station;T=S(CORSA[0])
+        return (
+            [(T,.922),(S(-2.05),.985),(S(-1.72),1.078),(S(-1.31),1.192),(S(-.98),1.276),(S(-.664),1.338),(S(-.405),1.37),(S(-.12),1.38),(S(.148),1.364),(S(.305),1.32),(S(.5),1.2),(S(.76),1.012),(S(.968),.872),(S(1.132),.76)],
+            [(T,.5),(S(-2.05),.525),(S(-1.72),.556),(S(-1.41),.586),(S(-1.13),.6),(S(-.83),.58),(S(-.43),.586),(S(.16),.592),(S(.453),.626),(S(.737),.684),(S(1.132),.766)],
+            [(T,.087),(S(-.74),.039),(S(-.15),-.021),(S(.30),-.101),(S(.84),-.215),(S(1.132),-.286)],
+            [(T,.66),(S(-2.05),.7),(S(-1.72),.752),(S(-1.14),.84),(S(-.55),.857),(S(.11),.856),(S(.63),.843),(S(1.132),.803)],
+            [(S(-1.565),S(-.565),.884),(S(.243),S(.977),.956)],(S(-1.19),S(.86)))
     if car==3:
         S=station
         return (
@@ -843,6 +868,7 @@ def glasshouse():
     grid('10 · Canopy  /  crown, gutter and pillars',U,axis,point,PAINT)
 
     for wid,(start,end,half) in enumerate(windows):
+        if model==3 and not wid:continue  # The fastback has a painted panel, not a rear screen.
         def wind(u,v,d):
             # Rounded, flush bonded edges. Cowl extends beyond the base of the panes.
             if kin==0 and not wid:

@@ -314,6 +314,9 @@ def chassis(i):
     # How far the Vetta carries its lamps, mirrors and handles above the Corrente's.
     global high
     high=.23 if model==4 else 0
+    # ...and how far its floor, sills and arch walls sit above the Corrente's.
+    global ride
+    ride=deckbase-.15 if model==4 else 0
 
 # Separate longitudinal master sections retain the beltline of each coupe.
     global width,waist,hood,shoulder,roll
@@ -715,10 +718,19 @@ def shell():
         def wall(yz,t):
             y,z=yz
             end=y+.21*(1.-clamp((y-tail)/.34))-.21*(1.-clamp((nose-y)/.34))
-            return mix(Vector(returnEdge(yz,(.41,.002))),Vector((s*.48,end,.136)),t)
+            return mix(Vector(returnEdge(yz,(.41,.002))),Vector((s*.48,end,.136+ride)),t)
         grid('01 · Arch  /  rear wall',body,[0,1],wall,DARK,rev=s>0)
+        if model==4 and not lod:
+            # A dark protective band stands a few millimetres proud around each opening.
+            def band(yz,t):
+                y,z=yz;axle,r=(axles[0],wr) if y<-.07 else (axles[1],wf)
+                radial=Vector((y-axle,max(0,z-r))).normalized()
+                a=smooth(.05,0,archDistance(y,z))
+                yy,zz=y+radial[0]*t[0]*a,z+radial[1]*t[0]*a
+                return project(s*(sideX(yy,zz)+t[1]*a),yy,zz)
+            grid('01 · Arch  /  protective band',body,[(-.004,-.003),(0,.011),(.052,.011),(.066,-.002)],band,DARK,rev=s<0)
     if lod:
-        block('01 · Venturi floor',(0,-.045,.14),(1.11,4.04,.065),DARK)
+        block('01 · Venturi floor',(0,-.045,.14+ride),(1.11,4.04,.065),DARK)
     else:
         undertray()
 
@@ -732,7 +744,7 @@ def undertray():
         for y in Y:
             t=max(smooth(axles[0]-.102,tail,y),smooth(axles[1]+.163,nose,y))
             for u in X:
-                z=(.174 if h else .108+.01*u*u)+.021*t
+                z=(.174 if h else .108+.01*u*u)+.021*t+ride
                 verts.append((u*(.555+.027*t),y,z))
         for j in range(m-1):
             for i in range(n-1):
@@ -1472,6 +1484,7 @@ def flanks():
             slope=.039*(1-t)**4+.021*t**4
             z+=slope*(.32+x*5)
             if kin==1:z+=.026*(1-t)
+            z+=ride
             W=curve(y,width)
             X=W-.126+.055*abs(2*t-1)**3+.012*(1-t)+x
             return (s*min(W+.012,X),y,z)

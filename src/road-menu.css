@@ -266,3 +266,7 @@
 .appleBadge{flex-shrink:0;display:block;padding:5px;line-height:0}
 .appleBadge img{height:44px;width:auto;display:block}
 @media (max-height:500px){.appleBadge img{height:32px}}
+.medal{display:inline-block;width:.78em;height:.78em;border-radius:50%;margin-right:.55em;vertical-align:-.02em;box-shadow:inset 0 0 0 1px #0004}
+.medal.m1{background:#c8824a}.medal.m2{background:#cfd6da}.medal.m3{background:var(--gold,#ffb512)}
+.row .aim{color:#c5cdd1;font-size:.86em}
+.medalLine b{margin-right:.2em}

@@ -14,7 +14,7 @@ import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {actions,fixedLabels} from './keymap.js'
 import {stages,stageById,stageStart,stageLength} from './stages.js'
-import {achievements,rewardName} from './progress.js'
+import {achievements,rewardName,medalNames,medalTime,medalFor} from './progress.js'
 import {boards,carName,driver} from './board.js'
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
@@ -306,8 +306,10 @@ export class Menu {
       const time=t=>t?timeStr(t):'—'
       // The page lists every stage, so no personal best belongs to it.
       this.app.trial.stage=null
-      body='<div class="stack">'+row('board','Leaderboards','chequers',icon('arrow',15))+'<div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Each stage keeps its own best time and its own rival.</div><br>'+
-        stages.map((stage,i)=>gate('stage',stage.id,stage.name,row('stage-'+stage.id,stage.name,'#'+String(i+1).padStart(2,'0'),km(stageLength(stage)/1000)+' &nbsp; '+time(book.best(stage))))).join('')+
+      const medal=id=>{const m=progress.medal(id);return m?'<i class="medal m'+m+'" title="'+medalNames[m]+'"></i>':''}
+      const bronze=stage=>{const t=medalTime(this.app.trial.paceFor(stage),1);return progress.medal(stage.id)||!t?'':'<span class="aim">Bronze '+timeStr(t)+'</span> &nbsp; '}
+      body='<div class="stack">'+row('board','Leaderboards','chequers',icon('arrow',15))+'<div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Bronze is within a fifth of the pace car’s time, silver within a tenth, and gold beats it.</div><br>'+
+        stages.map((stage,i)=>gate('stage',stage.id,stage.name,row('stage-'+stage.id,stage.name,'#'+String(i+1).padStart(2,'0'),bronze(stage)+medal(stage.id)+km(stageLength(stage)/1000)+' &nbsp; '+time(book.best(stage))))).join('')+
         gate('mode','tour','The whole road',row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best)))+
         row('back','Back','left')+'</div>'
       footer=backHint
@@ -378,6 +380,13 @@ export class Menu {
     // Achievements earned by the run that just ended, and what they opened.
     const earned=this.app.unlocked.map(a=>'<p class="unlockNote"><b>'+a.name+'</b>'+(a.unlocks.length?' &nbsp; Unlocked '+a.unlocks.map(rewardName).join(', '):'')+'</p>').join('')+
       progress.next(2).map(a=>'<p class="unlockNote goal"><b>Next</b> &nbsp; '+a.text+(a.progress?' &nbsp; '+a.progress:'')+(a.unlocks.length?' &nbsp; Unlocks '+a.unlocks.map(rewardName).join(', '):'')+'</p>').join('')
+    // The medal this stage run earned, and the time the next one asks.
+    let medalNote=''
+    if(this.page==='finish'&&s.racing&&s.stage&&s.valid){
+      const pace=this.app.trial.paceFor(s.stage),won=medalFor(s.timing,pace)
+      if(pace)medalNote='<p class="unlockNote medalLine">'+(won?'<i class="medal m'+won+'"></i><b>'+medalNames[won]+' time</b>':'<b>No medal yet</b>')+
+        (won<3?' &nbsp; '+medalNames[won+1]+' at '+timeStr(medalTime(pace,won+1)):'')+'</p>'
+    }
     if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h
@@ -386,7 +395,7 @@ export class Menu {
         earned+raceTable(s,p)+row('restartNow','Race again','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
       footer=hints(['select','Select','Enter'])
     }else if(this.page==='finish'){
-      body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':s.stage?'Stage':'Time trial'):'Drive complete')+'</div><div class="subhead">'+(s.stage?s.stage.name:finishName)+'</div>'+earned+
+      body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':s.stage?'Stage':'Time trial'):'Drive complete')+'</div><div class="subhead">'+(s.stage?s.stage.name:finishName)+'</div>'+medalNote+earned+
         stats([['Distance',km((s.goal-s.entry)/1000)],['Time',timeStr(s.timing)],['Peak speed',Math.round(s.peak*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')],s.racing?['Penalties','+'+s.penalty+' s']:['Overtakes',String(s.passes)]])+
         row('restartNow',s.stage?'Retry stage':s.racing?'Retry trial':'Drive again','restart')+(s.racing&&this.app.board.cache[s.stage?s.stage.id:'tour']?.mine?row('board-share','Copy challenge link','duoShare'):'')+(this.app.board.notice&&s.racing?'<p class="driveMessage" role="status">'+this.app.board.notice.replace(/[&<>]/g,'')+'</p>':'')+times+(s.racing?row('stages','Choose a stage','timer')+row('freeNow','Free drive','road'):row('stages','Time trial','timer'))+row('photo','Photo mode','photo')+(s.racing?'':row('route','Route map','pin'))+'</div>'
       footer=hints(['select','Select','Enter'])

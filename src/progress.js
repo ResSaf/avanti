@@ -24,9 +24,9 @@ export const achievements=[
   {id:'tourist',name:'Sunday drive',text:'Drive all six sectors of the road in free drive, in one go or a few at a time.',unlocks:[['mode','race']]},
   {id:'podium',name:'Podium',text:'Finish a road race in the top three.',unlocks:[['car',1]]},
   {id:'winner',name:'First across',text:'Win a road race.',unlocks:[['tune',7]]},
-  {id:'pace1',name:'Faster than the pace car',text:'Beat the pace car on any stage.',unlocks:[['tune',2]]},
-  {id:'pace3',name:'Setting the pace',text:'Beat the pace car on three stages.',unlocks:[['tune',0]]},
-  {id:'pace6',name:'Nobody ahead',text:'Beat the pace car on all six sprint stages.',unlocks:[['tune',1]]},
+  {id:'pace1',name:'Bronze time',text:'Set a bronze time on any stage.',unlocks:[['tune',2]]},
+  {id:'pace3',name:'Three silvers',text:'Set a silver time or better on three stages.',unlocks:[['tune',0]]},
+  {id:'pace6',name:'Nobody ahead',text:'Set a gold time on all six sprint stages. Gold beats the pace car.',unlocks:[['tune',1]]},
   {id:'speed',name:'Two fifty',text:'Reach 250 km/h in a timed run.',unlocks:[]},
   {id:'weather',name:'All weathers',text:'Finish every stage and the whole road in each of the four weather settings.',unlocks:[]}
 ]
@@ -37,6 +37,13 @@ export function rewardName([kind,id]){
   if(kind==='tune')return clubsport[id].name
   return id==='race'?'Road race':'The whole road'
 }
+// Medal times hang off the pace car's time for the stage: gold beats it,
+// silver is within a tenth of it and bronze within a fifth.
+export const medalNames=['','Bronze','Silver','Gold']
+const margins=[0,1.2,1.1,1]
+export const medalTime=(pace,medal)=>pace>0&&margins[medal]?pace*margins[medal]:0
+export const medalFor=(time,pace)=>!(pace>0&&time>0)?0:time<pace?3:time<=pace*1.1?2:time<=pace*1.2?1:0
+const silvers=p=>new Set([...p.silver,...p.paced]).size
 // What each achievement asks of the saved record.
 const tests={
   first:p=>p.finished.length>0,
@@ -51,8 +58,8 @@ const tests={
   tourist:p=>p.tourist||p.sectors.length>=6,
   podium:p=>p.place>0&&p.place<=3,
   winner:p=>p.place===1,
-  pace1:p=>p.paced.length>0,
-  pace3:p=>p.paced.length>=3,
+  pace1:p=>p.bronze.length+p.silver.length+p.paced.length>0,
+  pace3:p=>silvers(p)>=3,
   pace6:p=>sprints.every(id=>p.paced.includes(id)),
   speed:p=>p.peak>=250,
   weather:p=>timed.every(id=>weatherNames.every((_,w)=>p.weather[id]?.includes(w)))
@@ -60,7 +67,7 @@ const tests={
 // Every timed run: the stages and the whole road.
 const timed=[...stages.map(s=>s.id),'tour']
 const key='avanti-progress-1'
-const blank=()=>({done:[],finished:[],paced:[],sectors:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})
+const blank=()=>({done:[],finished:[],paced:[],silver:[],bronze:[],sectors:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})
 const idList=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&valid(id)))]:[]
 
 export class Progress{
@@ -79,6 +86,8 @@ export class Progress{
     d.done=idList(raw.done,id=>achievements.some(a=>a.id===id))
     d.finished=idList(raw.finished,id=>!!stageById(id))
     d.paced=idList(raw.paced,id=>!!stageById(id))
+    d.silver=idList(raw.silver,id=>!!stageById(id))
+    d.bronze=idList(raw.bronze,id=>!!stageById(id))
     if(Array.isArray(raw.sectors))d.sectors=[...new Set(raw.sectors.filter(i=>Number.isInteger(i)&&i>=0&&i<6))]
     for(const flag of ['clean','tour','tourist'])d[flag]=raw[flag]===true
     if(raw.weather&&typeof raw.weather==='object')for(const id of timed){
@@ -99,7 +108,7 @@ export class Progress{
     const other=new Progress(true)
     other.load(raw)
     const a=this.data,b=other.data
-    for(const list of ['done','finished','paced','sectors'])for(const id of b[list])if(!a[list].includes(id))a[list].push(id)
+    for(const list of ['done','finished','paced','silver','bronze','sectors'])for(const id of b[list])if(!a[list].includes(id))a[list].push(id)
     for(const id in b.weather){
       const seen=a.weather[id]??=[]
       for(const w of b.weather[id])if(!seen.includes(w))seen.push(w)
@@ -110,6 +119,8 @@ export class Progress{
     for(const item of achievements)if(!a.done.includes(item.id)&&tests[item.id](a))a.done.push(item.id)
     this.save()
   }
+  // The best medal held on a stage: 0 none, 1 bronze, 2 silver, 3 gold.
+  medal(id){const d=this.data;return d.paced.includes(id)?3:d.silver.includes(id)?2:d.bronze.includes(id)?1:0}
   earned(id){return this.all||this.data.done.includes(id)}
   get count(){return this.all?achievements.length:this.data.done.length}
   has(kind,id){
@@ -122,7 +133,7 @@ export class Progress{
     if(this.all)return []
     const d=this.data
     const sofar={three:[d.finished.length,3],six:[sprints.filter(id=>d.finished.includes(id)).length,6],
-      tourist:[d.tourist?6:d.sectors.length,6],pace3:[d.paced.length,3],pace6:[sprints.filter(id=>d.paced.includes(id)).length,6]}
+      tourist:[d.tourist?6:d.sectors.length,6],pace3:[silvers(d),3],pace6:[sprints.filter(id=>d.paced.includes(id)).length,6]}
     return achievements.filter(a=>!d.done.includes(a.id)&&a.id!=='weather').slice(0,count)
       .map(a=>({...a,progress:sofar[a.id]?sofar[a.id][0]+' of '+sofar[a.id][1]:''}))
   }
@@ -141,7 +152,8 @@ export class Progress{
     if(run.kind==='stage'&&stageById(run.id)){
       if(!d.finished.includes(run.id))d.finished.push(run.id)
       if(!(run.penalty>0))d.clean=true
-      if(run.pace>0&&run.time<run.pace&&!d.paced.includes(run.id))d.paced.push(run.id)
+      const list=[null,d.bronze,d.silver,d.paced][medalFor(run.time,run.pace)]
+      if(list&&!list.includes(run.id))list.push(run.id)
     }
     if(run.kind==='tour')d.tour=true
     const ran=run.kind==='tour'?'tour':run.kind==='stage'&&stageById(run.id)?run.id:''

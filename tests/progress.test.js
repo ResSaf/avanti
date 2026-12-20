@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Progress,achievements,rewardName,START_CAR} from '../src/progress.js'
+import {Progress,achievements,rewardName,START_CAR,medalFor,medalTime} from '../src/progress.js'
 import {stages,stageById} from '../src/stages.js'
 import {lineup,clubsport,garage} from '../src/motor.js'
 import {Drive} from '../src/drive.js'
@@ -94,8 +94,31 @@ test('Runs without a pace time, unknown stages and empty events earn nothing',()
   assert.deepEqual(names(p.record({kind:'race',place:0})),[])
   p.record(stage('s1',{time:100,pace:0}))
   assert.equal(p.has('tune',2),false)
-  p.record(stage('s1',{time:150,pace:150}))
-  assert.equal(p.has('tune',2),false,'equalling the pace car is not beating it')
+  p.record(stage('s1',{time:180.1,pace:150}))
+  assert.equal(p.has('tune',2),false,'more than a fifth off the pace car is no medal')
+})
+test('Bronze, silver and gold hang off the pace car and open the tunes in turn',()=>{
+  assert.deepEqual([medalFor(180,150),medalFor(165,150),medalFor(150,150),medalFor(149.9,150),medalFor(181,150),medalFor(100,0)],[1,2,2,3,0,0])
+  assert.equal(medalTime(150,1),180)
+  assert.equal(medalTime(150,2),165)
+  assert.equal(medalTime(0,1),0)
+  const p=fresh()
+  assert.deepEqual(names(p.record(stage('s1',{time:178}))),['first','pace1'])
+  assert.equal(p.medal('s1'),1)
+  assert(p.has('tune',2)&&!p.has('tune',0))
+  p.record(stage('s1',{time:160}))
+  assert.equal(p.medal('s1'),2)
+  p.record(stage('s1',{time:179}))
+  assert.equal(p.medal('s1'),2,'a slower run never takes a medal away')
+  p.record(stage('s2',{time:149}))
+  assert.equal(p.medal('s2'),3)
+  assert.equal(p.next(20).find(a=>a.id==='pace3').progress,'2 of 3','a gold counts as a silver')
+  assert(names(p.record(stage('s3',{time:165}))).includes('pace3'))
+  assert(p.has('tune',0)&&!p.has('tune',1))
+  // A record saved before medals existed keeps its golds.
+  saved.set('avanti-progress-1',JSON.stringify({paced:['s1','s4']}))
+  const old=new Progress()
+  assert.deepEqual([old.medal('s1'),old.medal('s4'),old.medal('s2')],[3,3,0])
 })
 test('A damaged or hand-edited record keeps only known ids and sane values',()=>{
   saved.clear()

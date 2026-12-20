@@ -27,10 +27,10 @@ test('Every stage, car, tune and mode is either open from the start or unlocked 
     assert(all.some(([k,i])=>k===kind&&String(i)===id),key+' is a real thing')
   }
 })
-test('A new player has the Strale, the Corrente and two stages, with free drive untouched',()=>{
+test('A new player has the Strale, the Corrente, the Vetta and two stages, with free drive untouched',()=>{
   const p=fresh()
   assert.equal(p.count,0)
-  assert.deepEqual(garage.filter(i=>p.has('car',i)),[2,6])
+  assert.deepEqual(garage.filter(i=>p.has('car',i)),[2,6,7])
   assert.equal(garage.some(i=>p.has('tune',i)),false)
   assert.equal(START_CAR,2)
   assert.deepEqual(stages.filter(s=>p.has('stage',s.id)).map(s=>s.id),['s1','s2'])

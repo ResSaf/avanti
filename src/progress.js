@@ -7,14 +7,15 @@ import {weatherNames} from './climate.js'
 // the tuned variants are earned. The saved record is one small JSON
 // document, so it can later be kept on a server as well as in the browser.
 export const START_CAR=2
-// The Strale and the electric Corrente are in the garage from the first day.
-const open=[['car',START_CAR],['car',6],['stage','s1'],['stage','s2']]
+// Three cars are in the garage from the first day: the Strale, the electric
+// Corrente and the tall electric Vetta.
+const open=[['car',START_CAR],['car',6],['car',7],['stage','s1'],['stage','s2']]
 const sprints=['s1','s2','s3','s4','s5','s6']
 export const achievements=[
   {id:'first',name:'First run',text:'Finish any stage.',unlocks:[['stage','s3']]},
   {id:'clean',name:'Clean hands',text:'Finish a stage without a time penalty.',unlocks:[['stage','s4']]},
   {id:'three',name:'Three down',text:'Finish three different stages.',unlocks:[['car',0]]},
-  {id:'villages',name:'Through the villages',text:'Finish San Luca.',unlocks:[['stage','s5'],['car',7]]},
+  {id:'villages',name:'Through the villages',text:'Finish San Luca.',unlocks:[['stage','s5']]},
   {id:'valley',name:'Upper valley',text:'Finish Val di Rocca.',unlocks:[['stage','s6']]},
   {id:'six',name:'Six sectors',text:'Finish all six sprint stages.',unlocks:[['stage','lakes'],['stage','valley'],['stage','coast']]},
   {id:'double',name:'Going long',text:'Finish a two-sector stage.',unlocks:[['stage','climb']]},

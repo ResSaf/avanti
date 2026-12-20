@@ -835,12 +835,12 @@ test('A new player starts in the Strale with two stages, sees what opens the res
   assert.match(m.root.textContent,/Clean hands.*Unlocked Val di Rocca/)
   await m.act('stages')
   assert.equal(m.root.querySelectorAll('[data-action^="stage-"]').length,4)
-  // The garage offers the Strale and the Corrente, and names what opens the others and the tune.
+  // The garage offers the Strale, the Corrente and the Vetta, and names what opens the others and the tune.
   await m.act('restartNow')
   assert.deepEqual(a.unlocked,[])
   a.action('pause')
   await m.act('garage')
-  assert.deepEqual([...m.root.querySelectorAll('[data-action^="car-"]')].map(b=>b.dataset.action),['car-2','car-6'])
+  assert.deepEqual([...m.root.querySelectorAll('[data-action^="car-"]')].map(b=>b.dataset.action),['car-2','car-6','car-7'])
   assert.match(m.root.textContent,/Corsa 6S.*Finish three different stages/)
   assert.match(m.root.textContent,/Clubsport tune.*Beat the pace car on any stage/)
   await m.act('car-0')

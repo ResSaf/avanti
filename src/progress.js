@@ -20,7 +20,7 @@ export const achievements=[
   {id:'double',name:'Going long',text:'Finish a two-sector stage.',unlocks:[['stage','climb']]},
   {id:'climb',name:'The long climb',text:'Finish The long climb.',unlocks:[['mode','tour']]},
   {id:'tour',name:'Lake to lighthouse',text:'Finish the whole road against the clock.',unlocks:[['tune',6]]},
-  {id:'tourist',name:'Sunday drive',text:'Drive the whole road in free drive.',unlocks:[['mode','race']]},
+  {id:'tourist',name:'Sunday drive',text:'Drive all six sectors of the road in free drive, in one go or a few at a time.',unlocks:[['mode','race']]},
   {id:'podium',name:'Podium',text:'Finish a road race in the top three.',unlocks:[['car',1]]},
   {id:'winner',name:'First across',text:'Win a road race.',unlocks:[]},
   {id:'pace1',name:'Faster than the pace car',text:'Beat the pace car on any stage.',unlocks:[['tune',2]]},
@@ -47,7 +47,7 @@ const tests={
   double:p=>p.finished.some(id=>{const s=stageById(id);return s&&s.to-s.from===2}),
   climb:p=>p.finished.includes('climb'),
   tour:p=>p.tour,
-  tourist:p=>p.tourist,
+  tourist:p=>p.tourist||p.sectors.length>=6,
   podium:p=>p.place>0&&p.place<=3,
   winner:p=>p.place===1,
   pace1:p=>p.paced.length>0,
@@ -59,7 +59,7 @@ const tests={
 // Every timed run: the stages and the whole road.
 const timed=[...stages.map(s=>s.id),'tour']
 const key='avanti-progress-1'
-const blank=()=>({done:[],finished:[],paced:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})
+const blank=()=>({done:[],finished:[],paced:[],sectors:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})
 const idList=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&valid(id)))]:[]
 
 export class Progress{
@@ -78,6 +78,7 @@ export class Progress{
     d.done=idList(raw.done,id=>achievements.some(a=>a.id===id))
     d.finished=idList(raw.finished,id=>!!stageById(id))
     d.paced=idList(raw.paced,id=>!!stageById(id))
+    if(Array.isArray(raw.sectors))d.sectors=[...new Set(raw.sectors.filter(i=>Number.isInteger(i)&&i>=0&&i<6))]
     for(const flag of ['clean','tour','tourist'])d[flag]=raw[flag]===true
     if(raw.weather&&typeof raw.weather==='object')for(const id of timed){
       const seen=Array.isArray(raw.weather[id])?[...new Set(raw.weather[id].filter(w=>Number.isInteger(w)&&w>=0&&w<weatherNames.length))]:[]
@@ -97,7 +98,7 @@ export class Progress{
     const other=new Progress(true)
     other.load(raw)
     const a=this.data,b=other.data
-    for(const list of ['done','finished','paced'])for(const id of b[list])if(!a[list].includes(id))a[list].push(id)
+    for(const list of ['done','finished','paced','sectors'])for(const id of b[list])if(!a[list].includes(id))a[list].push(id)
     for(const id in b.weather){
       const seen=a.weather[id]??=[]
       for(const w of b.weather[id])if(!seen.includes(w))seen.push(w)
@@ -114,6 +115,16 @@ export class Progress{
     return this.all||open.some(a=>same(a,kind,id))||
       achievements.some(a=>this.data.done.includes(a.id)&&a.unlocks.some(u=>same(u,kind,id)))
   }
+  // What to go for next: the first achievements not yet earned, with how
+  // far along the counted ones are.
+  next(count=2){
+    if(this.all)return []
+    const d=this.data
+    const sofar={three:[d.finished.length,3],six:[sprints.filter(id=>d.finished.includes(id)).length,6],
+      tourist:[d.tourist?6:d.sectors.length,6],pace3:[d.paced.length,3],pace6:[sprints.filter(id=>d.paced.includes(id)).length,6]}
+    return achievements.filter(a=>!d.done.includes(a.id)&&a.id!=='weather').slice(0,count)
+      .map(a=>({...a,progress:sofar[a.id]?sofar[a.id][0]+' of '+sofar[a.id][1]:''}))
+  }
   // The achievement that opens something still locked.
   needs(kind,id){
     return this.has(kind,id)?null:achievements.find(a=>a.unlocks.some(u=>same(u,kind,id)))||null
@@ -122,6 +133,7 @@ export class Progress{
   //   {kind:'stage',id,penalty,time,pace,peak,weather}   a valid timed stage
   //   {kind:'tour',time,peak,weather}                    the whole road, timed
   //   {kind:'drive'}                             the whole road in free drive
+  //   {kind:'sector',index}                      one whole sector in free drive
   //   {kind:'race',place}                        a finished road race
   record(run){
     const d=this.data
@@ -137,6 +149,7 @@ export class Progress{
       if(!seen.includes(run.weather))seen.push(run.weather)
     }
     if(run.kind==='drive')d.tourist=true
+    if(run.kind==='sector'&&Number.isInteger(run.index)&&run.index>=0&&run.index<6&&!d.sectors.includes(run.index))d.sectors.push(run.index)
     if(run.kind==='race'&&Number.isInteger(run.place)&&run.place>=1)d.place=d.place?Math.min(d.place,run.place):run.place
     if((run.kind==='stage'||run.kind==='tour')&&run.peak>d.peak)d.peak=run.peak
     const fresh=achievements.filter(a=>!d.done.includes(a.id)&&tests[a.id](d))

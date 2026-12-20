@@ -246,32 +246,32 @@ export class PowerUnit{
     this.next+=engine.spacing[k]
     this.cyl=(k+1)%engine.spacing.length
   }
-  // No combustion: a faint reduction-gear whine that follows road speed,
-  // and a rush of air and inverter hiss that swells with the power drawn
-  // and returns more softly while the motors regenerate.
+  // No combustion and no whistle: a low, soft hum from the motors that
+  // rises only a little with speed, under a dull rush of air that swells
+  // with the power drawn and returns more quietly while they regenerate.
   hum(L,R,x,dx){
     const n=L.length,dt=this.dt,w=this.sine
     let gas=x[1],torque=x[2],speed=x[3],live=x[10],hear=x[19],cab=x[14]
-    const ease=Math.min(1,dt*46)
+    const ease=Math.min(1,dt*30)
     for(let i=0;i<n;i++){
       gas+=dx[1];torque+=dx[2];speed+=dx[3];live+=dx[10];hear+=dx[19];cab+=dx[14]
       const v=speed*65
-      const regen=Math.max(0,.3-gas)*Math.min(1,v*.08)*.38
+      const regen=Math.max(0,.3-gas)*Math.min(1,v*.08)*.3
       this.eLoad+=ease*(Math.max(torque,regen)-this.eLoad)
-      const drive=this.eLoad,hz=18+41*v
+      const drive=this.eLoad,hz=46+4.6*v
       this.eA=(this.eA+hz*dt)%1
-      this.eB=(this.eB+hz*2.83*dt)%1
-      this.eC=(this.eC+hz*.5*dt)%1
-      const tone=(.5*w[(this.eA*4096)&4095]+.16/(1+hz*.0006)*w[(this.eB*4096)&4095]+
-        .22*w[(this.eC*4096)&4095])*Math.min(1,v*.4)*(.04+.3*drive)
-      const f=2*Math.sin(Math.PI*Math.min(.2,(260+46*v)*dt))
-      const hiss=this.random()
-      this.eLp+=f*this.eBp
-      this.eBp+=f*(hiss-this.eLp-.9*this.eBp)
-      const swell=(.02+.5*drive)*Math.min(1,v*.06)*(.35+.65*Math.min(1,v/45))
+      this.eB=(this.eB+hz*2.01*dt)%1
+      this.eC=(this.eC+hz*3.02*dt)%1
+      const tone=(w[(this.eA*4096)&4095]+.42*w[(this.eB*4096)&4095]+.12*w[(this.eC*4096)&4095])*
+        Math.min(1,v*.4)*(.012+.085*drive)
+      // Two gentle low-pass stages, opened a little by speed. No resonance.
+      const f=Math.min(.5,2*Math.PI*(420+9*v+380*drive)*dt)
+      this.eLp+=f*(this.random()-this.eLp)
+      this.eBp+=f*(this.eLp-this.eBp)
+      const swell=(.03+drive)*Math.min(1,v*.07)*(.4+.6*Math.min(1,v/40))
       const gain=live*hear*(1-.2*cab)
-      L[i]=gain*(.5*tone+.22*swell*this.eBp)
-      R[i]=gain*(.47*tone+.22*swell*(.82*this.eBp+.3*this.eLp))
+      L[i]=gain*(tone+1.5*swell*this.eBp)
+      R[i]=gain*(.94*tone+1.5*swell*(.7*this.eBp+.3*this.eLp))
     }
   }
   process(L,R,x,dx){

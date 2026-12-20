@@ -10,14 +10,14 @@ import {designFor,normalizedPaint} from './livery.js'
 import {SectorBook} from './sectors.js'
 import {Trial} from './trial.js'
 import {StageBook,stageStart} from './stages.js'
-import {Progress,START_CAR} from './progress.js'
+import {Progress,START_CAR,rewardName} from './progress.js'
 import {Profile} from './profile.js'
 import {Board} from './board.js'
 import {climate} from './climate.js'
 import {Renderer} from './renderer.js'
 import {Drive,TICK} from './drive.js'
 import {lineup,colours,paint} from './motor.js'
-import {clamp,tunnelShade,sections} from './route.js'
+import {clamp,tunnelShade,sections,STAGE} from './route.js'
 import {Input} from './input.js'
 import {Keymap} from './keymap.js'
 import {HUD} from './hud.js'
@@ -402,7 +402,19 @@ export class Strada {
     }
     if(type==='shiftLimit')hud.toast('Too fast for that gear',1.18)
     if(type==='pilot')this.audio.cue(data?'confirm':'back')
-    if(type==='split')hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
+    // Free drive earns the road a sector at a time, wherever the drive began.
+    const toured=()=>{
+      const index=s.sector-1
+      if(s.racing||s.competing||s.pair||s.entry>index*STAGE+100)return []
+      return this.progress.record({kind:'sector',index})
+    }
+    if(type==='split'){
+      const earned=toured()
+      if(earned.length){
+        hud.toast(earned.map(a=>a.name+(a.unlocks.length?' · Unlocked '+a.unlocks.map(rewardName).join(', '):'')).join('   /   '),6)
+        this.profile.push()
+      }else hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
+    }
     if(type==='finish'){
       if(s.pair){this.menu.show('duoFinish');return}
       // Achievements. A timed run counts only when it is valid.
@@ -411,7 +423,8 @@ export class Strada {
         s.competing?{kind:'race',place:s.race.place}:
         s.racing&&s.valid&&s.stage?{kind:'stage',id:s.stage.id,penalty:s.penalty,time:s.timing,pace:this.trial.paceTime,peak,weather:this.prefs.weather}:
         s.racing&&s.valid?{kind:'tour',time:s.timing,peak,weather:this.prefs.weather}:
-        !s.racing&&s.entry<100?{kind:'drive'}:{})
+        {})
+      if(!s.racing&&!s.competing)this.unlocked=toured()
       if(s.racing&&s.valid&&s.stage)this.record=this.stages.submit(s.stage,s.timing)
       else if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
         this.record=true;this.prefs.best=s.timing;this.save()

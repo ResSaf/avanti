@@ -51,6 +51,9 @@ export function lockReason(app,key){
   if(s.pair&&['weather','sky'].includes(key))return 'Set by host'
   if(s.pair&&['traffic','rival','cinematic'].includes(key))return 'Private drive'
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'
+  if(key==='gearbox'&&s.car.electric)return 'Single speed'
+  // The weather a timed run finishes in is the weather it is credited for.
+  if(key==='weather'&&s.racing&&s.started&&!s.finished)return 'Fixed during a run'
   if(key==='cinematic'&&app.reducedMotion.matches)return 'Reduced motion'
   if(key==='reach'&&app.prefs.steering===1)return 'Not for buttons'
   if(key==='fullscreen'&&document.fullscreenEnabled===false)return 'Unavailable'

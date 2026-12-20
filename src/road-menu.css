@@ -250,5 +250,7 @@
 .award.done small{color:var(--gold)}
 .unlockNote{flex-shrink:0;margin:.1em 0 .7em;font-size:clamp(13px,1.1vw,24px);line-height:1.35;color:#fff}
 .unlockNote b{color:var(--gold);font-weight:560}
+.unlockNote.goal{color:#ffffffb8}
+.unlockNote.goal b{color:#fff}
 #overlay.profile .driveTag{margin-top:1.5em}
 #overlay.profile .driveTag:first-child{margin-top:0}

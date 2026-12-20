@@ -6,6 +6,7 @@ import {readFile} from 'node:fs/promises'
 import {parseHTML} from 'linkedom'
 import {lineup,colours} from '../src/motor.js'
 import {Drive} from '../src/drive.js'
+import {lockReason} from '../src/settings.js'
 import {sections,LENGTH,STAGE} from '../src/route.js'
 import {dial} from '../src/hud.js'
 import {LightRig} from '../src/light.js'
@@ -806,7 +807,7 @@ test('A new player starts in the Strale with two stages, sees what opens the res
   a.action('pause')
   assert.match(m.root.querySelector('[data-action="awards"]').textContent,/0 \/ 17/)
   assert.equal(m.root.querySelector('[data-action="race"]'),null)
-  assert.match(m.root.textContent,/Road race.*Drive the whole road in free drive/)
+  assert.match(m.root.textContent,/Road race.*Drive all six sectors of the road in free drive/)
   // Locked actions do nothing, whether clicked or sent directly.
   await m.act('locked')
   assert.equal(m.page,'pause')
@@ -949,4 +950,49 @@ test('A personal best reaches the leaderboard, and another player races its ghos
   b.restart(4000,'trial',(await import('../src/stages.js')).stageById('s2'))
   assert.equal(b.trial.visitor,null)
   n.close();m.close()
+})
+test('Free drive credits each sector from wherever it began, and the finish names what to do next',async()=>{
+  const a=app(false),m=a.menu,s=a.state
+  await a.select(6)
+  // Join at the third sector: the half sector before the first line does not count.
+  a.restart(9000,'drive')
+  s.started=true
+  for(const d of [12000.3,16000.3,20000.3]){s.d=d;s.tick()}
+  assert.deepEqual(a.progress.data.sectors,[3,4])
+  s.d=24000.3;s.tick()
+  assert.equal(m.page,'finish')
+  assert.deepEqual(a.progress.data.sectors,[3,4,5])
+  assert.deepEqual(a.unlocked,[])
+  assert.match(m.root.textContent,/Next.*Finish any stage.*Unlocks San Luca/)
+  // The rest from the lake. The achievement arrives at the third line, with a notice.
+  await m.act('restartNow')
+  s.started=true
+  for(const d of [4000.3,8000.3])s.d=d,s.tick()
+  assert(!a.progress.earned('tourist'))
+  s.d=12000.3;s.tick()
+  assert(a.progress.earned('tourist')&&a.progress.has('mode','race'))
+  // A timed stage earns no free-drive sector.
+  const b=app(false)
+  await b.menu.act('stage-s1')
+  b.state.started=true
+  Object.assign(b.state,{d:4000.3,runTime:300});b.state.tick()
+  assert.deepEqual(b.progress.data.sectors,[])
+})
+test('Menus say what they will do: restart names the run, and fixed settings say why',async()=>{
+  const a=app(),m=a.menu,s=a.state
+  a.action('pause');await m.act('restart')
+  assert.match(m.root.textContent,/Back to the lake/)
+  m.close()
+  await m.act('stage-s2')
+  a.action('pause');await m.act('restart')
+  assert.match(m.root.textContent,/Retry .*start line of this stage/)
+  m.close()
+  s.started=true
+  assert.equal(lockReason(a,'weather'),'Fixed during a run')
+  s.started=false
+  assert.equal(lockReason(a,'weather'),'')
+  a.restart(0,'drive')
+  assert.equal(lockReason(a,'gearbox'),'')
+  await a.select(6)
+  assert.equal(lockReason(a,'gearbox'),'Single speed')
 })

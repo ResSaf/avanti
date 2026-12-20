@@ -137,3 +137,24 @@ test('The Clubsport tune is lighter, stronger and grippier on the same body and 
   const run=tune=>{const d=new Drive();d.select(2);d.tune=tune;d.reset(0,'trial');for(let i=0;i<600;i++)d.tick({throttle:1,brake:0,turn:0,hand:0},1/120);return d.d}
   assert(run(1)>run(0)+1,'tuned car covers more ground')
 })
+test('Sunday drive is earned a sector at a time, across drives and devices, and says how far along it is',()=>{
+  const p=fresh()
+  assert.equal(p.next(1)[0].id,'first')
+  for(const index of [2,3,4,5])assert.deepEqual(names(p.record({kind:'sector',index})),[])
+  assert.deepEqual(names(p.record({kind:'sector',index:9})),[])
+  assert.deepEqual(names(p.record({kind:'sector',index:3})),[])
+  assert.equal(p.next(20).find(a=>a.id==='tourist').progress,'4 of 6')
+  // The other two sectors were driven on another device.
+  const other=fresh()
+  other.record({kind:'sector',index:0});other.record({kind:'sector',index:1})
+  const copy=JSON.parse(JSON.stringify(other.data))
+  const q=new Progress(true);q.load(JSON.parse(JSON.stringify(p.data)))
+  q.merge(copy)
+  assert(q.earned('tourist')&&q.has('mode','race'))
+  // Nonsense in a saved record is dropped.
+  const r=new Progress(true);r.load({sectors:[0,0,'1',7,-1,2.5,5]})
+  assert.deepEqual(r.data.sectors,[0,5])
+  // The long weather goal is never offered as the next thing to do.
+  assert(!fresh().next(40).some(a=>a.id==='weather'))
+  assert.deepEqual(new Progress(true,true).next(),[])
+})

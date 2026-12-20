@@ -349,7 +349,10 @@ export class Menu {
     }
     if(['restart','trial','endTrial','endRace','travel','bookmark'].includes(this.page)){
       const message={
-        restart:['Back to the start','This will restart the entire route.','Restart','restartNow'],
+        restart:s.stage?['Retry '+s.stage.name,'Back to the start line of this stage. The clock starts again on throttle.','Retry stage','restartNow']:
+          s.competing?['Back to the grid','Start this race again from the grid.','Restart race','restartNow']:
+          s.racing?['Back to the start','Start the whole road again. The clock starts on throttle.','Retry time trial','restartNow']:
+          ['Back to the lake','Start the road again from the first sector, in free drive.','Restart','restartNow'],
         trial:['One road. Six sectors.','Drive all '+km(24)+' to '+finishName+' against the clock. Traffic and cruise are off. Impacts and recoveries add time. The clock starts on throttle.','Start time trial','trialNow'],
         endRace:['Switch to free drive','End this race and continue from here in a repaired car.','Leave race','endRaceNow'],
         endTrial:['Switch to free drive','End this attempt and continue driving from here.','Leave time trial','endTrialNow'],
@@ -369,7 +372,8 @@ export class Menu {
       footer=backHint
     }
     // Achievements earned by the run that just ended, and what they opened.
-    const earned=this.app.unlocked.map(a=>'<p class="unlockNote"><b>'+a.name+'</b>'+(a.unlocks.length?' &nbsp; Unlocked '+a.unlocks.map(rewardName).join(', '):'')+'</p>').join('')
+    const earned=this.app.unlocked.map(a=>'<p class="unlockNote"><b>'+a.name+'</b>'+(a.unlocks.length?' &nbsp; Unlocked '+a.unlocks.map(rewardName).join(', '):'')+'</p>').join('')+
+      progress.next(2).map(a=>'<p class="unlockNote goal"><b>Next</b> &nbsp; '+a.text+(a.progress?' &nbsp; '+a.progress:'')+(a.unlocks.length?' &nbsp; Unlocks '+a.unlocks.map(rewardName).join(', '):'')+'</p>').join('')
     if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h

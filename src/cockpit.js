@@ -1072,7 +1072,9 @@ export async function loadCockpit(u){
     units.revs.value=clamp(s.rpm/s.maxRPM,0,1.12)
     gauges.update(s,index,!!api.imperial,u.lampsOn?.value??s.lamps)
     weather.update(s,car.panelDamage,index)
-    root.position.copy(car.shell.position).applyQuaternion(car.quaternion).add(car.position)
+    root.position.copy(car.shell.position)
+    root.position.y+=car.data.seat||0
+    root.position.applyQuaternion(car.quaternion).add(car.position)
     root.quaternion.copy(car.quaternion).multiply(car.shell.quaternion)
     wheel.rotation.z=clamp(-(s.steer||0)*[9.52,7.37,10.8][index],-4.43,4.43)
     for(const z of depth)z.visible=!!(api.depthEnabled&&!photo)

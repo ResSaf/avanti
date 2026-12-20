@@ -23,7 +23,7 @@ lineup[6]={name:'Corrente', year:'2026', type:'Dual-motor electric', power:449, 
   kin:0, electric:true, tuned:{name:'Corrente Performance', type:'Dual-motor electric · Performance', power:872, speed:275, grip:1.085}}
 // The Vetta: the same electric drivetrain in a tall coupe on larger wheels.
 lineup[7]={name:'Vetta', year:'2026', type:'Dual-motor electric · tall coupé', power:442, weight:2530, speed:230, grip:1, edge:.998, tint:6,
-  kin:0, electric:true, tuned:{name:'Vetta Performance', type:'Dual-motor electric · Performance', power:804, speed:255, grip:1.05}}
+  kin:0, electric:true, seat:.27, tuned:{name:'Vetta Performance', type:'Dual-motor electric · Performance', power:804, speed:255, grip:1.05}}
 // Player cars in garage order.
 export const garage=[0,1,2,6,7]
 export const kinOf=id=>lineup[id]?.kin??id%3
@@ -70,7 +70,8 @@ export async function vehicleData(id,lite=false){
   }
   const variant=id
   const label=localVehicles[id-3]??lineup[id]?.name
-  return prepareCalipers({id:kinOf(id),variant,label,lite,offset,radius,frontRadius,rear,front,tail,body:group(),wheel:group()})
+  // `seat` raises a borrowed cabin to the height of a taller body.
+  return prepareCalipers({id:kinOf(id),variant,label,seat:lineup[id]?.seat??0,lite,offset,radius,frontRadius,rear,front,tail,body:group(),wheel:group()})
 }
 const vertexShader=/*glsl*/`
 varying vec3 vLocal,vWorld,vNormal,vFace;

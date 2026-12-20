@@ -302,7 +302,7 @@ def chassis(i):
     kin=(0,1,2,0)[i]
     wr,wf=(.352,.364,.334,.358)[i],(.340,.352,.322,.352)[i]
     wb=(2.54,2.77,2.49,2.95)[i]
-    if model==4:wb=2.928
+    if model==4:wb=2.9
     axles=(-wb/2-.068,wb/2-.068)
     tail,nose=(-2.274,-2.36,-2.208,-2.543)[i],(2.24,2.305,2.215,2.357)[i]
     track=(.993,1.036,.955,.998)[i]
@@ -3253,7 +3253,7 @@ def raise_body(group):
     wheels in both directions and everything above them stretches towards a
     1.65 m roof. Each map is smooth, so reflections stay unbroken."""
     global wr,wf,wb,axles,tail,nose
-    grow=1.105
+    grow=1.14
     old=wr
     # Height: firm under the hubs, with the wheel through the arch, then tall.
     zx,zy,zs=_eased([(-1,.8),(old,grow),(.76,1.31)],-.5,3)
@@ -3284,6 +3284,50 @@ def raise_body(group):
     wb=axles[1]-axles[0]
     tail,nose=float(np.interp(tail,yx,yy)),float(np.interp(nose,yx,yy))
     wr,wf=old*grow,wf*grow
+    stance(group)
+
+
+# Extra height along the raised body, by station from tail to nose: a
+# blunt, tall bonnet, a roof held to the rear axle and a high, short tail.
+STANCE=((-2.75,.03),(-2.55,.11),(-2.33,.18),(-2.12,.27),(-1.92,.21),(-1.72,.14),(-1.5,.125),(-1.3,.11),(-1.1,.045),(-.88,0),
+        (.68,0),(.9,.02),(1.1,.05),(1.3,.085),(1.5,.13),(1.9,.125),(2.3,.105),(2.55,.085))
+def stance(group):
+    """Lift the upper body by station. The wheel openings and sills stay.
+
+    Along the centre the lift begins low, so the nose and tail grow tall.
+    On the outer skin it begins above the wheel openings, which leaves the
+    arches round and builds a shoulder over each wheel."""
+    gx=np.linspace(-3,3,6001)
+    gl=np.interp(gx,[k[0] for k in STANCE],[k[1] for k in STANCE])
+    kernel=np.ones(361)/361
+    for _ in range(2):gl=np.convolve(np.pad(gl,180,mode='edge'),kernel,mode='valid')
+    ease=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1))
+    def height(x,y,z):
+        side=ease((np.abs(x)-.8)/.15)
+        start=.62+.26*side
+        return z+np.interp(y,gx,gl)*ease((z-start)/(.2-.04*side))
+    seen=set()
+    h=.0015
+    for ob in group.objects:
+        m=ob.data
+        if m.name in seen:continue
+        seen.add(m.name)
+        co=np.empty(len(m.vertices)*3,np.float32);m.vertices.foreach_get('co',co);co=co.reshape(-1,3).astype(np.float64)
+        normal=np.empty(len(m.loops)*3,np.float32);m.corner_normals.foreach_get('vector',normal);normal=normal.reshape(-1,3).astype(np.float64)
+        vi=np.empty(len(m.loops),np.int32);m.loops.foreach_get('vertex_index',vi)
+        x,y,z=co[vi].T
+        # Normals follow the inverse transpose of the local slope of the lift.
+        a=(height(x+h,y,z)-height(x-h,y,z))/(2*h)
+        b=(height(x,y+h,z)-height(x,y-h,z))/(2*h)
+        c=np.maximum((height(x,y,z+h)-height(x,y,z-h))/(2*h),.2)
+        normal[:,0]-=a*normal[:,2]/c
+        normal[:,1]-=b*normal[:,2]/c
+        normal[:,2]/=c
+        normal/=np.maximum(np.linalg.norm(normal,axis=1),1e-9)[:,None]
+        co[:,2]=height(co[:,0],co[:,1],co[:,2])
+        m.vertices.foreach_set('co',co.astype(np.float32).ravel())
+        m.normals_split_custom_set(normal.tolist())
+        m.update()
 
 
 def workshop(root,body,wheels):

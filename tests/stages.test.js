@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {Drive} from '../src/drive.js'
 import {LENGTH,STAGE,sections} from '../src/route.js'
-import {GhostLine,Recorder,Trial} from '../src/trial.js'
+import {GhostLine,Recorder,Trial,launchCost} from '../src/trial.js'
 import {stages,stageById,stageStart,stageGoal,stageLength,stageEnd,stageCode,StageBook} from '../src/stages.js'
 
 const pace=new GhostLine(await readFile(new URL('../public/models/pace.bin',import.meta.url)))
@@ -118,24 +118,35 @@ test('The whole-road pace car rivals a stage from the moment it crossed the star
   const trial=new Trial()
   trial.pace=pace
   trial.select(stage);trial.start(s)
-  const base=pace.split(16000),total=pace.duration-base
+  // The pace car passed this line at speed and the player leaves it from
+  // rest, so it is held on the line for what a standing start costs.
+  const launch=launchCost(pace,16000)
+  assert(launch>1.5&&launch<6,'a standing start costs a few seconds, not '+launch)
+  const base=pace.split(16000),total=pace.duration-base+launch
+  near(trial.paceTime,total)
+  assert.equal(trial.paceFor(stageById('s1')),pace.split(4000),'the opening stage starts from rest for both and has no allowance')
   s.started=true
   trial.show(s,1)
   assert.equal(s.rival.label,'Pace')
   near(s.rival.target,total)
   near(s.rival.d,16000,.2)
-  near(s.rival.delta,0,1e-6)
-  // Ten seconds in and level with the pace car on the road.
-  s.runTime=10
+  near(s.rival.delta,-launch,1e-6)
+  // The rival waits out the allowance, then drives its recorded line.
+  s.runTime=launch/2
+  trial.show(s,1)
+  near(s.rival.d,16000,.2)
+  // Ten seconds after it left, and level with it on the road.
+  s.runTime=10+launch
   s.d=pace.sample(base+10).d
   trial.show(s,1)
   near(s.rival.delta,0,.02)
+  s.runTime=10
   assert(s.rival.d>16000&&s.rival.d<LENGTH)
   assert(!s.rival.ended)
   // Standing still for the same ten seconds is ten seconds behind.
   s.d=16000
   trial.show(s,1)
-  near(s.rival.delta,10,1e-6)
+  near(s.rival.delta,10-launch,1e-6)
   s.runTime=total+1
   trial.show(s,1)
   assert.equal(s.rival.ended,true)

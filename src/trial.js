@@ -163,6 +163,14 @@ export class GhostLine{
   }
 }
 
+// A car reaching speed v from rest at a steady g covers the ground in
+// twice the time a car already at v needs, so the start costs v/2g.
+const LAUNCH=4.5
+export function launchCost(line,d){
+  const span=line.split(d+30)-line.split(d)
+  return span>0?30/span/(2*LAUNCH):0
+}
+
 export class Trial{
   async prepare(expected,offline=false){
     try{
@@ -198,12 +206,22 @@ export class Trial{
   }
   // A rival recorded over the whole route also paces a stage: its clock
   // is read from the moment it crossed the stage's starting line.
-  window(line){
-    const base=line.split(this.stage?stageStart(this.stage):0)
-    return {base,total:line.split(this.stage?this.stage.to*STAGE:LENGTH)-base}
+  // The player leaves the stage's line from rest, but a rival recorded
+  // over a longer drive crosses it at speed. `launch` is the time a
+  // standing start costs against that pass, and the rival is held on the
+  // line for as long, so both set off level.
+  window(line,stage=this.stage){
+    const start=stage?stageStart(stage):0
+    const base=line.split(start)
+    const launch=base>.5?launchCost(line,start):0
+    return {base,launch,total:line.split(stage?stage.to*STAGE:LENGTH)-base+launch}
   }
-  // Seconds the pace car takes over the stage in hand, or 0 without one.
-  get paceTime(){return this.pace?this.window(this.pace).total:0}
+  // Seconds the pace car takes over a stage from a standing start, or 0
+  // without one.
+  paceFor(stage){return this.pace?this.window(this.pace,stage).total:0}
+  get paceTime(){return this.paceFor(this.stage)}
+  // The standing-start allowance of the rival on show, for sector tables.
+  allowance(line){return line?this.window(line).launch:0}
   start(s){
     if(s.racing)this.stage=s.stage||null
     this.recorder=s.racing?new Recorder(s):null
@@ -213,11 +231,11 @@ export class Trial{
     const line=s.racing&&this.target(pref)
     if(!line){s.rival=null;return}
     const o=s.rival??={}
-    const {base,total}=this.window(line)
-    line.sample(s.timing+base,o)
+    const {base,total,launch}=this.window(line)
+    line.sample(Math.max(0,s.timing-launch)+base,o)
     if(s.timing>=total)o.ended=true
     o.label=line===this.visitor?.line?this.visitor.label:line===this.best?'PB':'Pace'
-    o.delta=s.timing-(line.split(s.d)-base)
+    o.delta=s.timing-(line.split(s.d)-base+launch)
     o.target=total
   }
   tick(s){if(this.recorder&&s.racing&&!s.finished)this.recorder.tick(s)}

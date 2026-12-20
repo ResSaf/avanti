@@ -842,7 +842,7 @@ test('A new player starts in the Strale with two stages, sees what opens the res
   await m.act('garage')
   assert.deepEqual([...m.root.querySelectorAll('[data-action^="car-"]')].map(b=>b.dataset.action),['car-2','car-6','car-7'])
   assert.match(m.root.textContent,/Corsa 6S.*Finish three different stages/)
-  assert.match(m.root.textContent,/Clubsport tune.*Beat the pace car on any stage/)
+  assert.match(m.root.textContent,/Clubsport tune.*Set a bronze time on any stage/)
   await m.act('car-0')
   assert.equal(s.carId,2)
   await m.act('tune')

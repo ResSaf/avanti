@@ -30,7 +30,8 @@ export class SectorBook {
     const rows=s.sectorTimes.map((elapsed,j)=>{
       const i=s.sector-s.sectorTimes.length+j
       const peak=s.sectorPeaks[j]
-      const delta=comparison?elapsed-reference(comparison,i):null
+      // A rival taken from a longer drive is allowed a standing start.
+      const delta=comparison?elapsed-reference(comparison,i)-(j===0&&s.racing?trial.allowance?.(comparison)||0:0):null
       const gain=Boolean(s.racing&&s.valid&&this.best[i]&&elapsed<this.best[i]-.0005)
       return {i,elapsed,peak,delta,gain}
     })

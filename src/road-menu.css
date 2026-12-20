@@ -254,3 +254,15 @@
 .unlockNote.goal b{color:#fff}
 #overlay.profile .driveTag{margin-top:1.5em}
 #overlay.profile .driveTag:first-child{margin-top:0}
+#overlay.radio .driveTag{margin-top:1.5em}
+#overlay.radio .driveTag:first-child,#overlay.radio .onAir .driveTag{margin-top:0}
+#overlay.radio .row .end{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#c5cdd1}
+#overlay.radio .row>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onAir{display:flex;align-items:center;justify-content:space-between;gap:1.2em;margin:0 .3em 1em}
+.onAir>div{min-width:0;display:flex;flex-direction:column;gap:.25em}
+.onAir b{font-size:1.25em;font-weight:590;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.onAir span:not(.driveTag){color:#c5cdd1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Apple's badge, unaltered: at least 30 px tall with a tenth of its height clear all round. */
+.appleBadge{flex-shrink:0;display:block;padding:5px;line-height:0}
+.appleBadge img{height:44px;width:auto;display:block}
+@media (max-height:500px){.appleBadge img{height:32px}}

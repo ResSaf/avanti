@@ -9,7 +9,7 @@ export const actions=[
   ['recover','Recover & repair','KeyR'],['camera','Camera','KeyC'],
   ['lookLeft','Look left','KeyQ'],['lookRight','Look right','KeyE'],['back','Look back','KeyB'],
   ['pilot','Cruise','KeyV'],['photo','Photo mode','KeyP'],['hud','Toggle HUD','KeyH'],
-  ['sound','Sound','KeyM'],['next','Next song','KeyN'],['full','Fullscreen','KeyF']
+  ['sound','Sound','KeyM'],['next','Next song','KeyN'],['music','Music play / pause','KeyK'],['full','Fullscreen','KeyF']
 ]
 // Actions that act for as long as the key is down. The rest fire once.
 export const held=new Set(['throttle','brake','left','right','hand','lookLeft','lookRight','back'])

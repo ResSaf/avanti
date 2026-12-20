@@ -35,7 +35,9 @@ export const groups=[
   ['Audio',[
     ['muted','Sound','Mute or restore the entire mix.'],
     ['sfx','Engine & road','Adjust the engine, traffic, weather and impact sounds.'],
-    ['music','Music','Set the volume of the in-car soundtrack.'],
+    ['music','Music','Set the volume of the in-car music, built-in or Apple Music.'],
+    ['source','Music source','Built-in plays the game soundtrack. Apple Music plays from your own account.'],
+    ['radio','Apple Music','Connect your Apple Music account and choose what plays in the car.'],
     ['track','Track','Use the Next song key while driving to switch tracks. It is N unless you changed it.']
   ]],
   ['Touch',[
@@ -52,6 +54,7 @@ export function lockReason(app,key){
   if(s.pair&&['traffic','rival','cinematic'].includes(key))return 'Private drive'
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'
   if(key==='gearbox'&&s.car.electric)return 'Single speed'
+  if(key==='track'&&app.prefs.source===1)return 'Apple Music'
   // The weather a timed run finishes in is the weather it is credited for.
   if((key==='weather'||key==='assist')&&s.racing&&s.started&&!s.finished)return 'Fixed during a run'
   if(key==='cinematic'&&app.reducedMotion.matches)return 'Reduced motion'
@@ -65,6 +68,7 @@ export function preferenceRows(app,labels,group){
     groups.map(([title],i)=>'<button data-action="tab-'+i+'" aria-pressed="'+(i===group)+'">'+title+'</button>').join('')+'</div>'
   const items=groups[group][1].map(([key,title,help])=>{
     const action='set-'+key
+    if(key==='radio')return '<button class="row" data-action="radio"><span>'+title+'</span><span class="end">'+(app.radio?.connected?'Connected':'Not connected')+'</span></button>'
     const blocked=lockReason(app,key)
     let control,extra=''
     if(blocked)control='<span class="disabledReason">'+blocked+'</span>'
@@ -94,6 +98,7 @@ export function adjustVolume(menu,target,commit){
   app.prefs.muted=false
   menu.root.querySelector('[data-action="set-muted"]')?.setAttribute('aria-checked','true')
   app.audio.apply()
+  app.radio?.level()
   if(commit){
     app.hud.updatePrefs(app.prefs)
     app.save()

@@ -307,7 +307,7 @@ export class AudioDirector{
   }
   musicPlay(){
     if(!this.music)return
-    if(!this.prefs.music||this.prefs.muted||this.asleep){
+    if(!this.prefs.music||this.prefs.muted||this.asleep||this.prefs.source===1){
       for(const {el} of this.decks)if(!el.paused)el.pause()
     }else if(this.music.paused&&!this.unavailable){
       // A gesture later on can retry if an autoplay policy rejects this one.

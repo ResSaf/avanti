@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Avanti! statistik</title>
+<style>
+  body{margin:0;padding:28px;background:#0e151d;color:#fff;font:20px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  h1{font-size:34px;margin:0 0 6px}
+  p{color:#c5cdd1;margin:0 0 22px;max-width:46em}
+  form{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:26px}
+  input,button{font:inherit;padding:12px 16px;border-radius:10px;border:2px solid #5b6b78}
+  input{background:#0a1016;color:#fff;min-width:16em}
+  button{background:#ffb512;border-color:#ffb512;color:#111;font-weight:700;cursor:pointer}
+  #note{color:#ffb512;font-weight:600}
+  .wrap{overflow-x:auto}
+  table{border-collapse:collapse;min-width:100%}
+  th,td{padding:10px 14px;text-align:right;white-space:nowrap;border-bottom:1px solid #2b3945}
+  th:first-child,td:first-child{text-align:left}
+  thead th{position:sticky;top:0;background:#16212c;font-size:17px}
+  tr.sum td{font-weight:800;color:#ffb512;border-bottom:3px solid #ffb512}
+  td.zero{color:#56636e}
+</style>
+</head>
+<body>
+<h1>Avanti! statistik</h1>
+<p>Antal händelser per dag, räknade av spelet självt. Inga personer, adresser eller kakor lagras, så siffrorna visar hur mycket som händer, inte hur många som är unika.</p>
+<form id="ask">
+  <input id="key" type="password" placeholder="Kod" autocomplete="current-password" aria-label="Kod">
+  <button>Visa</button>
+</form>
+<p id="note" role="status"></p>
+<div class="wrap"><table id="out" hidden></table></div>
+<script>
+const cols=[['visit','Besök'],['drive','Fri körning'],['trial','Tidskörning'],['race','Lopp'],['finish','I mål'],['app','Som app'],['touch','Pekskärm'],['radio','Apple Music'],['car2','Strale'],['car6','Corrente'],['car7','Vetta'],['car0','Corsa'],['car1','Falco']]
+const $=id=>document.getElementById(id)
+$('ask').onsubmit=async e=>{
+  e.preventDefault()
+  $('note').textContent='Hämtar…';$('out').hidden=true
+  let data={}
+  try{
+    const r=await fetch('/api/tally',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'view',key:$('key').value})})
+    data=await r.json()
+  }catch{data={error:'net'}}
+  if(!data.rows){
+    $('note').textContent={closed:'Fel kod.',off:'Ingen kod är inlagd på servern än.',net:'Servern gick inte att nå.'}[data.error]||'Det gick inte att hämta siffrorna.'
+    return
+  }
+  const days={},sum={}
+  for(const {day,event,n} of data.rows){(days[day]??={})[event]=n;sum[event]=(sum[event]||0)+n}
+  const cell=n=>'<td'+(n?'':' class="zero"')+'>'+(n||0)+'</td>'
+  const row=(label,set,cls='')=>'<tr class="'+cls+'"><td>'+label+'</td>'+cols.map(([k])=>cell(set[k])).join('')+'</tr>'
+  $('out').innerHTML='<thead><tr><th>Dag</th>'+cols.map(([,t])=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+
+    row('Summa, '+data.days+' dagar',sum,'sum')+Object.keys(days).sort().reverse().map(d=>row(d,days[d])).join('')+'</tbody>'
+  $('out').hidden=false
+  $('note').textContent=Object.keys(days).length?'':'Inga händelser är räknade än.'
+}
+</script>
+</body>
+</html>

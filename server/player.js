@@ -63,7 +63,11 @@ const tables=[`CREATE TABLE IF NOT EXISTS player (
     id TEXT PRIMARY KEY, stage TEXT NOT NULL, player TEXT NOT NULL, time REAL NOT NULL,
     car INTEGER NOT NULL, tune INTEGER NOT NULL, at INTEGER NOT NULL, ghost TEXT NOT NULL,
     UNIQUE (stage, player))`,
-  'CREATE INDEX IF NOT EXISTS run_board ON run (stage, time)']
+  'CREATE INDEX IF NOT EXISTS run_board ON run (stage, time)',
+  // Anonymous daily counters. See tally.js.
+  `CREATE TABLE IF NOT EXISTS tally (
+    day TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, event))`]
 const ready=new WeakMap()
 export function prepare(db){
   if(!ready.has(db))ready.set(db,(async()=>{for(const sql of tables)await db.prepare(sql).bind().run()})().catch(e=>{ready.delete(db);throw e}))

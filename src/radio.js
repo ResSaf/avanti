@@ -79,12 +79,16 @@ export class Radio{
     const p=this.app.prefs
     this.kit.volume=p.muted?0:p.music
   }
-  sync(changed){
+  sync(){
     const item=this.kit.nowPlayingItem
     this.playing=!!this.kit.isPlaying
     this.now=item?{title:item.title||'',artist:item.artistName||'',url:item.attributes?.url||''}:null
-    if(changed&&this.now&&!this.app.menu.page)this.app.hud.toast('Now playing   /   '+this.now.title+(this.now.artist?'   ·   '+this.now.artist:''),3)
+    this.show()
     this.refresh()
+  }
+  // The strip on the driving screen, only while Apple Music is the source.
+  show(){
+    this.app.hud.radio?.(this.on&&this.connected?this.now:null,this.playing)
   }
   refresh(){
     const menu=this.app.menu
@@ -148,6 +152,7 @@ export class Radio{
     app.prefs.source=value
     if(!value&&this.kit?.isPlaying)this.kit.pause().catch(()=>{})
     app.applyPrefs()
+    this.show()
   }
   async act(name){
     if(this.busy)return
@@ -222,6 +227,6 @@ export class Radio{
       this.shelves.map(([title,list])=>shelf(title,list)).join('')+
       (this.on?row('builtin','Use the built-in soundtrack'):row('apple','Use Apple Music'))+
       row('disconnect','Disconnect Apple Music')+
-      '<p class="driveNote">The Music slider in Settings sets the volume. While driving, the Next song key skips and the Music key pauses.</p></div>'
+      '<p class="driveNote">The Music slider in Settings sets the volume. While driving, use the strip at the top of the screen, or the Next song, Previous song and Music keys.</p></div>'
   }
 }

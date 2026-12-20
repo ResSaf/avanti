@@ -6,7 +6,7 @@ import {lockReason,groups} from '../src/settings.js'
 import {actions} from '../src/keymap.js'
 
 function car(prefs={source:0,music:.5,muted:false}){
-  const app={prefs,menu:{page:'',build(){}},hud:{said:[],toast(t){this.said.push(t)}},audio:{cue(){}},applied:0,applyPrefs(){this.applied++}}
+  const app={prefs,menu:{page:'',build(){}},hud:{shown:[],radio(now,playing){this.shown.push(now&&{...now,playing})},toast(){}},audio:{cue(){}},applied:0,applyPrefs(){this.applied++}}
   app.radio=new Radio(app,true)
   return app
 }
@@ -69,12 +69,16 @@ test('the Music slider and the Sound switch set the Apple Music volume',()=>{
   assert.equal(k.volume,0)
 })
 
-test('a song change is announced while driving and disconnecting returns to the built-in soundtrack',async()=>{
+test('the strip on the driving screen follows the song and disconnecting returns to the built-in soundtrack',async()=>{
   const app=car({source:1,music:.5,muted:false})
   const k=app.radio.kit=kit()
   await k.setQueue({});await k.play()
-  app.radio.sync(true)
-  assert.match(app.hud.said[0],/Song.*Band/)
+  app.radio.sync()
+  assert.deepEqual(app.hud.shown.at(-1),{title:'Song',artist:'Band',url:'https://music.apple.com/x',playing:true})
+  app.prefs.source=0
+  app.radio.show()
+  assert.equal(app.hud.shown.at(-1),null)
+  app.prefs.source=1
   await app.radio.act('disconnect')
   assert.equal(app.prefs.source,0)
   assert.equal(app.radio.connected,false)
@@ -89,4 +93,5 @@ test('settings carry the source and the built-in track choice steps aside for Ap
   app.prefs.source=0
   assert.equal(lockReason(app,'track'),'')
   assert.ok(actions.some(([id,,code])=>id==='music'&&code==='KeyK'))
+  assert.ok(actions.some(([id,,code])=>id==='prev'&&code==='KeyJ'))
 })

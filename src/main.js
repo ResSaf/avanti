@@ -296,6 +296,7 @@ export class Strada {
     this.trial.show(s,p.rival)
     this.audio.apply()
     this.radio.level()
+    this.radio.show()
     this.hud.updatePrefs(p)
     this.hud.nextMap=0
     this.save()
@@ -381,6 +382,8 @@ export class Strada {
       else this.audio.switchTrack((p.track+1)%tracks.length)
       this.applyPrefs()
     }
+    if(name==='prev'&&this.radio.on)this.radio.skip(-1)
+    if(name==='radioOpen'){this.menu.show('pause');this.menu.go('radio');this.radio.open();return}
     if(name==='music'&&this.radio.on)this.radio.toggle().then(ok=>{if(!ok)this.hud.toast('Open Radio from Pause to pick your music',3)})
     if(name==='full')this.fullscreen()
     this.invalidate()

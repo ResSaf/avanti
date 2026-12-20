@@ -36,9 +36,9 @@ bpy.context.preferences.filepaths.save_version = 0
 scene.unit_settings.system='METRIC'
 scene.name='Verona · Coachworks'
 
-MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente')
-LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white')
-FILES = (0,1,2,6)  # 3 to 5 are the local traffic bodies from viaggio.py
+MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente','Vetta')
+LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white','Slate blue')
+FILES = (0,1,2,6,7)  # 3 to 5 are the local traffic bodies from viaggio.py
 material_cache = {}
 # Fixed shader slot order shared with motor.js and calipers.js.
 MATS = [
@@ -69,7 +69,7 @@ def make_materials(i):
     mats=[]
     for mid,(name,rgb,metal,rough) in enumerate(MATS):
         if mid==PAINT:
-            rgb=(rgb,(.49,.045,.009),(.075,.2,.17),(.62,.66,.68))[i]
+            rgb=(rgb,(.49,.045,.009),(.075,.2,.17),(.62,.66,.68),(.16,.23,.31))[i]
             name=LACQUER[i]+' · '+MODELS[i]
         key=f'{mid:02d} · {name}'
         if key in material_cache:
@@ -292,14 +292,17 @@ def merge(name,objs=None):
 
 
 def chassis(i):
-    global car,kin,wb,wr,wf,track,axles,tail,nose,hub,deckbase,coachSurface
+    global car,kin,wb,wr,wf,track,axles,tail,nose,hub,deckbase,coachSurface,model
     coachSurface=None
-    car=i
+    # The Vetta is drawn as a Corrente and then raised: see raise_body().
+    model=i
+    car=i=3 if i==4 else i
     # The Corrente is an electric four-door grand tourer of the same house.
     # It inherits the Corsa's coachbuilding conventions on a longer chassis.
     kin=(0,1,2,0)[i]
     wr,wf=(.352,.364,.334,.358)[i],(.340,.352,.322,.352)[i]
     wb=(2.54,2.77,2.49,2.95)[i]
+    if model==4:wb=2.928
     axles=(-wb/2-.068,wb/2-.068)
     tail,nose=(-2.274,-2.36,-2.208,-2.543)[i],(2.24,2.305,2.215,2.357)[i]
     track=(.993,1.036,.955,.998)[i]
@@ -990,7 +993,7 @@ def registration():
     if lod:
         block('20 · Plate surround',pt(0,z,-.012),(.543,.025,.139),PIANO)
         block('20 · Number plate',pt(0,z),(.51,.024,.115),IVORY)
-        legend('20 · Registration',('VR 300 CE' if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),lambda x,y,d:(x,tail+offset-.014,y),0,z-.002,.072,.036,.051,.0095,DARK)
+        legend('20 · Registration',(('VR 300 CE','VR 408 VE')[model-3] if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),lambda x,y,d:(x,tail+offset-.014,y),0,z-.002,.072,.036,.051,.0095,DARK)
         for side in (-1,1):
             block('20 · Country band',pt(.234*side,z,.014),(.039,.003,.114),BLUE)
         return
@@ -1001,7 +1004,7 @@ def registration():
         plate('20 · Plate country band',rect(.235*s,z,.038,.108,.004,3),lambda x,y,d:pt(x,y,d+.007),BLUE,.002,0)
         lathe('20 · Securing bolt',pt(s*.169,z+.046,.007),'y',[(0,.0045),(.0018,.004),(.002,.0005)],STEEL,8)
         lathe('20 · Star bolt head',pt(s*.169,z+.046,.0091),'y',[(0,.002),(.0002,.0002)],DARK,5)
-    legend('20 · Registration',('VR 300 CE' if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),
+    legend('20 · Registration',(('VR 300 CE','VR 408 VE')[model-3] if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),
            lambda x,y,d:pt(x,y,.00825+d),0,z-.002,.072,.036,.051,.0092,DARK,stamped=True)
     legend('20 · Country','I',lambda x,y,d:pt(x,y,.008+d),-.235,z-.024,.026,.008,.01,.004,IVORY)
     legend('20 · Province','VR',lambda x,y,d:pt(x,y,.008+d),.235,z-.022,.016,.009,.014,.0026,IVORY)
@@ -1127,11 +1130,11 @@ def corsaLights():
                  lambda q,v:reverse(x+q,v,.0117),PIANO,rev=s<0)
     if lod:
         legend('22 · Casting','VERONA',lambda x,z,d:lens(x,z,.029+d),0,.678,.0255,.046,.099,.0068,IVORY)
-        legend('22 · Designation','CORRENTE' if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
+        legend('22 · Designation',('CORRENTE','VETTA')[model-3] if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
         if car!=3:legend('22 · Displacement','6S',lambda x,z,d:onEnd(-1,x,z,.016),.118,.563,.033,.038,.046,.0074,IVORY,.39)
     else:
         legend('22 · Rear casting  /  Verona','VERONA',lambda x,z,d:lens(x,z,.009+d),0,.679,.0255,.046,.099,.0058,IVORY,raised=True)
-        legend('22 · Type designation  /  Corsa','CORRENTE' if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054 if car!=3 else 0,.563,.027,.034,.047,.0052,ALLOY,.35,True)
+        legend('22 · Type designation  /  Corsa',('CORRENTE','VETTA')[model-3] if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054 if car!=3 else 0,.563,.027,.034,.047,.0052,ALLOY,.35,True)
         if car!=3:legend('22 · Type designation  /  6S','6S',lambda x,z,d:onEnd(-1,x,z,.005+d),.118,.563,.033,.038,.046,.0064,IVORY,.39,True)
 
 
@@ -3232,13 +3235,64 @@ def pivot(name,parent,group,position,size):
     return ob
 
 
+def _eased(knots,lo,hi,blend=.07):
+    """A smooth monotonic map whose slope steps between the given levels."""
+    x=np.linspace(lo,hi,int((hi-lo)*2000)+1)
+    slope=np.full_like(x,knots[0][1])
+    for at,value in knots[1:]:
+        t=np.clip((x-at+blend)/(2*blend),0,1)
+        slope+=(value-slope)*t*t*(3-2*t)
+    y=np.concatenate([[0],np.cumsum((slope[1:]+slope[:-1])*.5*np.diff(x))])
+    return x,y,slope
+
+
+def raise_body(group):
+    """Turn the finished grand tourer body into a tall coupe on larger wheels.
+
+    The sills rise for ground clearance, the wheel openings grow with the
+    wheels in both directions and everything above them stretches towards a
+    1.65 m roof. Each map is smooth, so reflections stay unbroken."""
+    global wr,wf,wb,axles,tail,nose
+    grow=1.105
+    old=wr
+    # Height: firm under the hubs, with the wheel through the arch, then tall.
+    zx,zy,zs=_eased([(-1,.8),(old,grow),(.76,1.31)],-.5,3)
+    zy+=old*grow-np.interp(old,zx,zy)
+    # Length: the same growth around each axle, unchanged elsewhere.
+    r,f=axles
+    yx,yy,ys=_eased([(-9,1),(r-.46,grow),(r+.46,1),(f-.46,grow),(f+.46,1)],-4,4)
+    yy-=np.interp(0,yx,yy)
+    seen=set()
+    for ob in group.objects:
+        m=ob.data
+        if m.name in seen:continue
+        seen.add(m.name)
+        n=len(m.vertices)
+        co=np.empty(n*3,np.float32);m.vertices.foreach_get('co',co);co=co.reshape(-1,3)
+        normal=np.empty(len(m.loops)*3,np.float32);m.corner_normals.foreach_get('vector',normal);normal=normal.reshape(-1,3)
+        vi=np.empty(len(m.loops),np.int32);m.loops.foreach_get('vertex_index',vi)
+        at=co[vi]
+        normal[:,1]/=np.interp(at[:,1],yx,ys)
+        normal[:,2]/=np.interp(at[:,2],zx,zs)
+        normal/=np.maximum(np.linalg.norm(normal,axis=1),1e-9)[:,None]
+        co[:,1]=np.interp(co[:,1],yx,yy)
+        co[:,2]=np.interp(co[:,2],zx,zy)
+        m.vertices.foreach_set('co',co.ravel())
+        m.normals_split_custom_set(normal.tolist())
+        m.update()
+    axles=(float(np.interp(r,yx,yy)),float(np.interp(f,yx,yy)))
+    wb=axles[1]-axles[0]
+    tail,nose=float(np.interp(tail,yx,yy)),float(np.interp(nose,yx,yy))
+    wr,wf=old*grow,wf*grow
+
+
 def workshop(root,body,wheels):
     """Poseable local-space parts in the .blend, after writing the game packet."""
-    prefix=MODELS[car]+'  /  '
-    root.color_tag=('COLOR_05','COLOR_01','COLOR_04','COLOR_06')[car]
-    base=pivot(root.name,None,root,(3.51*(car-1),0,0),.7)
+    prefix=MODELS[model]+'  /  '
+    root.color_tag=('COLOR_05','COLOR_01','COLOR_04','COLOR_06','COLOR_07')[model]
+    base=pivot(root.name,None,root,(3.51*(model-1),0,0),.7)
     base['Wheelbase (m)']=wb
-    base['Game model']=f'{FILES[car]}.car'
+    base['Game model']=f'{FILES[model]}.car'
     carrier=pivot(prefix+'Sprung body',base,body,(0,0,.402),.39)
     body.name=prefix+'Body'
     # Keep one editable forging per chassis. The carrier moves the caliper
@@ -3342,6 +3396,7 @@ def build(i,low):
     col=body=collection('Body',root)
     shell()
     trim()
+    if model==4:raise_body(body)
     col=wheels=collection('Wheel master',root)
     wheel()
     data=struct.pack('<4s6f',b'STR1',hub,wr,wf,-axles[0],-axles[1],-tail)+packet(body)+packet(wheels)

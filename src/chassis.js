@@ -27,6 +27,10 @@ export const setup=[
 setup[6]={wb:2.95,radius:.358,front:.492,height:.398,inertia:1.93,drive:.44,
   nose:2.357,tail:2.543,redline:7850,gears:[262],
   corner:10.7,aero:.000118,delivery:.028,spring:1.03,brakes:.6,lock:.462,boost:1,launch:.86}
+// The Vetta sits its occupants and its mass higher, on softer springs.
+setup[7]={wb:3.025,radius:.396,front:.495,height:.512,inertia:2.08,drive:.45,
+  nose:2.436,tail:2.64,redline:7850,gears:[252],
+  corner:9.8,aero:.00008,delivery:.03,spring:.9,brakes:.598,lock:.455,boost:1,launch:.8}
 
 export function setRatio(s,snap){
   const cfg=setup[s.carId]
@@ -123,7 +127,7 @@ function electric(s,cfg,dt,speed,back,throttle,brake){
   s.rpm=damp(s.rpm,s.wrecked?0:clamp(speed/top,0,1.02)*cfg.redline,22,dt)
   s.driveLoad=damp(s.driveLoad,throttle,throttle>s.driveLoad?1/cfg.delivery:30,dt)
   const power=car.power*745.7*.9/car.weight
-  const pull=min(cfg.launch*9.81*min(1.55,car.power/449),power/max(speed,1))
+  const pull=min(cfg.launch*9.81*min(1.55,car.power/lineup[s.carId].power),power/max(speed,1))
   const demand=back?-s.driveLoad*4.6*smooth(11.9,10.43,speed):
     s.driveLoad*pull*smooth(car.speed+2,car.speed-4,s.kmh)
   const drag=power/top**3*speed*speed*.8+s.ride.wingDragN/car.weight

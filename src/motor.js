@@ -19,10 +19,13 @@ export const lineup = [
 // Later cars continue from 6: model files 3 to 5 are the local traffic
 // bodies. `kin` names the original car whose cabin, glass, wheel and damage
 // conventions a newer body inherits until it has its own.
-lineup[6]={name:'Corrente', year:'2026', type:'Dual-motor electric', power:449, weight:2190, speed:240, grip:1.03, edge:1.002, tint:4,
+lineup[6]={name:'Corrente', year:'2026', type:'Dual-motor electric', power:449, weight:2190, speed:240, grip:1.03, edge:.998, tint:4,
   kin:0, electric:true, tuned:{name:'Corrente Performance', type:'Dual-motor electric · Performance', power:872, speed:275, grip:1.085}}
+// The Vetta: the same electric drivetrain in a tall coupe on larger wheels.
+lineup[7]={name:'Vetta', year:'2026', type:'Dual-motor electric · tall coupé', power:442, weight:2530, speed:230, grip:1, edge:.998, tint:6,
+  kin:0, electric:true, tuned:{name:'Vetta Performance', type:'Dual-motor electric · Performance', power:804, speed:255, grip:1.05}}
 // Player cars in garage order.
-export const garage=[0,1,2,6]
+export const garage=[0,1,2,6,7]
 export const kinOf=id=>lineup[id]?.kin??id%3
 // The earned Clubsport tune of each car: lighter, a little more power and
 // more grip, on the same body, gearing and top speed. A car can instead

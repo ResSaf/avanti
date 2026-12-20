@@ -13,6 +13,7 @@ export const brakeSets=[
 ]
 // Heavy, but the motors take the gentle stops: large discs with modest ducts.
 brakeSets[6]={front:5600,rear:4800,skin:.172,link:290,duct:.92,area:.094,soft:470,hot:735,loss:.47}
+brakeSets[7]={front:6100,rear:5200,skin:.178,link:300,duct:.9,area:.098,soft:470,hot:735,loss:.47}
 
 function ambient(s,height,shade){
   // Cool the air with elevation, rain, cloud cover and tunnel shade.

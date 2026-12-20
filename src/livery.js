@@ -6,6 +6,7 @@ export const rims=['Factory','Silver','Bronze','Graphite']
 export const designOptions=[liveries,finishes,rims]
 export const raceNumbers=['24','68','82']
 raceNumbers[6]='30'
+raceNumbers[7]='44'
 // Indexed by the starting slot, never by the live running order. The
 // two Falcos and the two Corsas each have different stripe layouts.
 const gridDesigns=[

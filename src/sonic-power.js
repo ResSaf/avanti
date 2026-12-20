@@ -186,8 +186,8 @@ export class PowerUnit{
   }
   select(id){
     const car=this.car=this.cars[id]||this.cars[0]
-    // The Corrente (6) has no engine to model.
-    this.electric=id===6
+    // The Corrente (6) and the Vetta (7) have no engine to model.
+    this.electric=id===6||id===7
     this.eA=this.eB=this.eC=this.eLoad=this.eLp=this.eBp=0
     this.carId=car.id
     this.cyl=0

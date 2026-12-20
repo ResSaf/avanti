@@ -361,10 +361,15 @@ def profiles(i):
             return (taut[0],taut[1],taut[2],[(y,v*.72) for y,v in lines[3]],[(y,v*(.72 if y<.3 else .52)) for y,v in lines[4]])
         if model==4:
             # The Vetta: a high waist and bonnet, a blunt nose and a tall tail.
-            return (lines[0],
-                [(tail,1.07),(-2.3,1.1),(-1.8,1.11),(-1.2,1.09),(-.4,1.06),(.4,1.04),(1.0,1.03),(1.5,1.01),(1.9,.95),(2.15,.87),(nose,.78)],
-                [(tail,1.17),(-2.3,1.2),(-1.9,1.22),(-1.4,1.2),(-.5,1.12),(.4,1.1),(1.05,1.09),(1.5,1.05),(1.9,.99),(2.15,.93),(nose,.85)],
-                lines[3],lines[4])
+            # Sport-SUV proportions: a long level bonnet to an upright nose,
+            # flat full-width sides with squared corners, a belt that runs
+            # straight and a crisp shoulder. No drooping toe.
+            square={t0:.95,-2.194:.972,-2.04:.986,-1.73:.99,-1.39:.99,-1.06:.988,-.74:.985,-.44:.983,-.06:.982,.42:.982,.76:.983,
+                1.2:.983,1.54:.98,1.85:.968,2.065:.942,2.16:.914,n0:.862}
+            return ([(station(y),v) for y,v in {**wide,**square}.items()],
+                [(tail,1.06),(-2.3,1.075),(-1.8,1.07),(-1.2,1.055),(-.4,1.035),(.4,1.015),(1.0,1.0),(1.5,.99),(1.9,.972),(2.15,.945),(nose,.885)],
+                [(tail,1.17),(-2.3,1.2),(-1.9,1.22),(-1.4,1.2),(-.5,1.12),(.4,1.1),(1.05,1.095),(1.5,1.082),(1.9,1.056),(2.15,1.022),(nose,.955)],
+                [(y,v*.75) for y,v in lines[3]],[(y,v*(.75 if y<.3 else .5)) for y,v in lines[4]])
         return lines
     if i==0:
         return (
@@ -401,15 +406,15 @@ def top(y,a):
     if k<=.7:
         u=k/.7
         f=smooth((.39,.34,.53)[kin],1,u)
-        crown=(.016 if model==3 else (.030,.025,.014)[kin])*u*u*(1-f)
+        crown=(.016 if model in (3,4) else (.030,.025,.014)[kin])*u*u*(1-f)
         x=(W-rx)*u
         z=mix(H,B+rz,f)-crown
         # A soft character line separates the front wings from the bonnet.
         ridge=smooth(.83,1.28,y)*smooth(nose,2.045,y)
-        z+=ridge*(.005 if model==3 else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
+        z+=ridge*(.005 if model in (3,4) else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
     else:
         t=(k-.7)/.3*pi*.5
-        power=.692 if kin==2 else .8 if model==3 else 1.
+        power=.692 if kin==2 else .8 if model in (3,4) else 1.
         x=W-rx+rx*abs(sin(t))**power
         z=B+rz*abs(cos(t))**power
     return x*sign(a),z
@@ -418,7 +423,7 @@ def top(y,a):
 def topheight(y,x):
     W=curve(y,width); rx=curve(y,roll)
     if abs(x)<=W-rx:return top(y,abs(x)/(W-rx)*.7)[1]
-    p=.692 if kin==2 else .8 if model==3 else 1.
+    p=.692 if kin==2 else .8 if model in (3,4) else 1.
     return curve(y,waist)+curve(y,shoulder)*max(0,1-((abs(x)-W+rx)/rx)**(2/p))**(.5*p)
 
 
@@ -436,7 +441,7 @@ def sideX(y,z):
     d=archDistance(y,z)
     field=smooth(axles[0]+.31,axles[0]+.65,y)*smooth(axles[1]-.31,axles[1]-.65,y)
     taper=smooth(0,.65,t)*(.113-.033*field)
-    crease=(.007 if model==3 else (.021,.038,.010)[kin])*smooth(.068,.32,t)*smooth(.58,.42,t)*field
+    crease=(.007 if model in (3,4) else (.021,.038,.010)[kin])*smooth(.068,.32,t)*smooth(.58,.42,t)*field
     rocker=.023*smooth(.25,.14,z)*field
     if kin==2:
         # Box-flared lips and a flatter door pressing on the 1982 shell.
@@ -742,6 +747,11 @@ def shell():
                 yy,zz=y+radial[0]*t[0]*a,z+radial[1]*t[0]*a
                 return project(s*(sideX(yy,zz)+t[1]*a),yy,zz)
             grid('01 · Arch  /  protective band',body,[(-.004,-.003),(0,.011),(.052,.011),(.066,-.002)],band,DARK,rev=s<0)
+    if model==4:
+        # A dark lower nose breaks up the tall front, as on any car that rides high.
+        half=curve(nose,width)*.6
+        grid('01 · Nose  /  lower cladding',seq(-half,half,N(25,9)),seq(.3,.47,N(6,3)),
+             lambda x,z:onEnd(1,x,z,.012),DARK)
     if lod:
         block('01 · Venturi floor',(0,-.045,.14+ride),(1.11,4.04,.065),DARK)
     else:
@@ -776,7 +786,7 @@ def glasshouseSections():
     if model==4:
         # A long roof held to the rear axle, upright sides and a short raked tail.
         return (
-            [(-2.3,1.22),(-2.1,1.3),(-1.85,1.41),(-1.55,1.51),(-1.2,1.59),(-.8,1.64),(-.4,1.66),(0,1.665),(.2,1.65),(.4,1.6),(.6,1.5),(.82,1.36),(1.0,1.22),(1.12,1.12)],
+            [(-2.3,1.25),(-2.1,1.345),(-1.85,1.46),(-1.55,1.555),(-1.2,1.622),(-.8,1.655),(-.4,1.665),(0,1.665),(.2,1.65),(.4,1.6),(.6,1.5),(.82,1.36),(1.0,1.22),(1.12,1.12)],
             [(-2.3,.74),(-1.8,.69),(-1.2,.66),(-.4,.655),(.2,.66),(.5,.69),(.8,.74),(1.12,.8)],
             [(-2.3,.087),(-1.0,.039),(-.2,-.021),(.3,-.1),(.8,-.2),(1.12,-.27)],
             [(-2.3,.84),(-1.4,.87),(-.6,.87),(.2,.87),(.75,.86),(1.12,.82)],

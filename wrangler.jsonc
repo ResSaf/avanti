@@ -16,5 +16,12 @@
   // Public address. Cloudflare creates the DNS record and certificate.
   "routes": [
     { "pattern": "avanti.proximiti.se", "custom_domain": true }
-  ]
+  ],
+  // Server logs, kept so a failed request can be looked up afterwards.
+  // Set here because a deploy from git overwrites dashboard switches.
+  "observability": {
+    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true },
+    "traces": { "enabled": false },
+    "issue_detection": { "enabled": false }
+  }
 }

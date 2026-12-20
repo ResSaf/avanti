@@ -533,4 +533,11 @@ async function start(){
   const release=showPlates(loader)
   try{const app=new Strada();await app.prepare()}finally{release()}
 }
-export function launch(){return start().catch(fatal)}
+// Keep what the game has loaded, so an installed copy starts without a
+// network. Never in the studio and test builds, and never fatal.
+function keepOffline(){
+  if(staging||!globalThis.navigator?.serviceWorker||location.protocol!=='https:')return
+  addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}),{once:true})
+  if(document.readyState==='complete')navigator.serviceWorker.register('/sw.js').catch(()=>{})
+}
+export function launch(){keepOffline();return start().catch(fatal)}

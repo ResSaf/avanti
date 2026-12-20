@@ -189,6 +189,7 @@ export class PowerUnit{
     // The Corrente (6) and the Vetta (7) have no engine to model.
     this.electric=id===6||id===7
     this.eA=this.eB=this.eC=this.eLoad=this.eLp=this.eBp=0
+    this.eTone??=1
     this.carId=car.id
     this.cyl=0
     this.next=this.cycle*car.spacing.length
@@ -249,29 +250,34 @@ export class PowerUnit{
   // No combustion and no whistle: a low, soft hum from the motors that
   // rises only a little with speed, under a dull rush of air that swells
   // with the power drawn and returns more quietly while they regenerate.
+  // An electric car: no firing pulses and no low harmonics, which are what
+  // make a tone read as an engine. A quiet pair of pure tones a hair
+  // apart climbs gently with road speed, over one fixed bed of air and
+  // tyre rush that follows speed far more than the pedal.
   hum(L,R,x,dx){
     const n=L.length,dt=this.dt,w=this.sine
     let gas=x[1],torque=x[2],speed=x[3],live=x[10],hear=x[19],cab=x[14]
-    const ease=Math.min(1,dt*30)
+    const ease=Math.min(1,dt*18)
     for(let i=0;i<n;i++){
       gas+=dx[1];torque+=dx[2];speed+=dx[3];live+=dx[10];hear+=dx[19];cab+=dx[14]
       const v=speed*65
       const regen=Math.max(0,.3-gas)*Math.min(1,v*.08)*.3
       this.eLoad+=ease*(Math.max(torque,regen)-this.eLoad)
-      const drive=this.eLoad,hz=46+4.6*v
+      const drive=this.eLoad,hz=170*(1+v/13)
       this.eA=(this.eA+hz*dt)%1
-      this.eB=(this.eB+hz*2.01*dt)%1
-      this.eC=(this.eC+hz*3.02*dt)%1
-      const tone=(w[(this.eA*4096)&4095]+.42*w[(this.eB*4096)&4095]+.12*w[(this.eC*4096)&4095])*
-        Math.min(1,v*.4)*(.012+.085*drive)
-      // Two gentle low-pass stages, opened a little by speed. No resonance.
-      const f=Math.min(.5,2*Math.PI*(420+9*v+380*drive)*dt)
+      this.eB=(this.eB+hz*1.006*dt)%1
+      this.eC=(this.eC+hz*2*dt)%1
+      const tone=(.5*(w[(this.eA*4096)&4095]+w[(this.eB*4096)&4095])+.16*w[(this.eC*4096)&4095])*
+        Math.min(1,v*.35)*(.004+.045*drive)*(1-.4*Math.min(1,v/65))*this.eTone
+      // Two gentle low-pass stages at a fixed pitch, so nothing sweeps.
+      const f=Math.min(.5,2*Math.PI*(380+5*v)*dt)
       this.eLp+=f*(this.random()-this.eLp)
       this.eBp+=f*(this.eLp-this.eBp)
-      const swell=(.03+drive)*Math.min(1,v*.07)*(.4+.6*Math.min(1,v/40))
+      const run=Math.min(1,v/40)
+      const swell=(.16+.5*drive)*run*Math.sqrt(run)
       const gain=live*hear*(1-.2*cab)
-      L[i]=gain*(tone+1.5*swell*this.eBp)
-      R[i]=gain*(.94*tone+1.5*swell*(.7*this.eBp+.3*this.eLp))
+      L[i]=gain*(tone+1.3*swell*this.eBp)
+      R[i]=gain*(.94*tone+1.3*swell*(.7*this.eBp+.3*this.eLp))
     }
   }
   process(L,R,x,dx){

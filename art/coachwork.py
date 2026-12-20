@@ -351,9 +351,9 @@ def profiles(i):
             # straight from the rear deck to the front wing, and a tighter
             # turn at the shoulder so the side meets the top on a crisp line.
             # The corners are squarer in plan and the nose falls less steeply.
-            flat={t0:.9,-2.194:.94,-2.04:.976,-1.73:.986,-1.39:.988,-1.06:.985,-.74:.981,-.44:.978,-.06:.976,.42:.975,.76:.976,
+            flat={t0:.958,-2.194:.976,-2.04:.986,-1.73:.986,-1.39:.988,-1.06:.985,-.74:.981,-.44:.978,-.06:.976,.42:.975,.76:.976,
                 1.54:.971,1.85:.954,2.065:.918,2.16:.884,n0:.822}
-            straight={-1.66:.868,-1.36:.859,-1.04:.849,-.78:.842,-.36:.829,.15:.814,.52:.803,.9:.792,1.22:.782,
+            straight={t0:.866,-2.02:.868,-1.66:.868,-1.36:.859,-1.04:.849,-.78:.842,-.36:.829,.15:.814,.52:.803,.9:.792,1.22:.782,
                 1.47:.768,1.67:.735,1.9:.668,2.075:.598,n0:.512}
             # The bonnet lies nearly level between lower front wings.
             lid={.84:.834,1.285:.802,1.72:.738,1.967:.678,n0:.606}
@@ -781,6 +781,18 @@ def glasshouseSections():
             [(-2.3,.087),(-1.0,.039),(-.2,-.021),(.3,-.1),(.8,-.2),(1.12,-.27)],
             [(-2.3,.84),(-1.4,.87),(-.6,.87),(.2,.87),(.75,.86),(1.12,.82)],
             [(-2.15,-1.05,.884),(.26,.98,.956)],(-1.65,.9))
+    if model==3:
+        # A fastback: the roof runs on in one line to the tail, with no boot
+        # deck and no rear screen. The cabin draws in towards the tail while
+        # the body stays full width, which leaves broad shoulders over the
+        # rear wheels.
+        S=station;T=S(CORSA[0])
+        return (
+            [(T,.922),(S(-2.05),.985),(S(-1.72),1.078),(S(-1.31),1.192),(S(-.98),1.276),(S(-.664),1.338),(S(-.405),1.37),(S(-.12),1.38),(S(.148),1.364),(S(.305),1.32),(S(.5),1.2),(S(.76),1.012),(S(.968),.872),(S(1.132),.76)],
+            [(T,.5),(S(-2.05),.525),(S(-1.72),.556),(S(-1.41),.586),(S(-1.13),.6),(S(-.83),.58),(S(-.43),.586),(S(.16),.592),(S(.453),.626),(S(.737),.684),(S(1.132),.766)],
+            [(T,.087),(S(-.74),.039),(S(-.15),-.021),(S(.30),-.101),(S(.84),-.215),(S(1.132),-.286)],
+            [(T,.66),(S(-2.05),.7),(S(-1.72),.752),(S(-1.14),.84),(S(-.55),.857),(S(.11),.856),(S(.63),.843),(S(1.132),.803)],
+            [(S(-1.565),S(-.565),.884),(S(.243),S(.977),.956)],(S(-1.19),S(.86)))
     if car==3:
         S=station
         return (
@@ -856,6 +868,7 @@ def glasshouse():
     grid('10 · Canopy  /  crown, gutter and pillars',U,axis,point,PAINT)
 
     for wid,(start,end,half) in enumerate(windows):
+        if model==3 and not wid:continue  # The fastback has a painted panel, not a rear screen.
         def wind(u,v,d):
             # Rounded, flush bonded edges. Cowl extends beyond the base of the panes.
             if kin==0 and not wid:

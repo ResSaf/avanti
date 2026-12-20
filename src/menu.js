@@ -29,7 +29,7 @@ const labels={
   quality:qualityNames,frameLimit:['60 FPS','30 FPS','Display'],
   sky:['Journey','Afternoon','Sunset'],weather:weatherNames,
   camera:['Chase','Wide','Hood','Bumper','Cockpit'],
-  track:tracks,assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
+  track:tracks,source:['Built-in','Apple Music'],assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
 }
 function drawRoute(s,imperial,bookmark){
   const c=$('routeMap').getContext('2d')
@@ -198,7 +198,7 @@ export class Menu {
     const {state:s,prefs:p}=this.app
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=s.car
     const progress=this.app.progress
@@ -214,7 +214,7 @@ export class Menu {
         (s.racing?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
-        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
@@ -329,6 +329,10 @@ export class Menu {
       body=this.app.profile.page()
       footer=backHint
     }
+    if(this.page==='radio'){
+      body=this.app.radio.page()
+      footer=backHint
+    }
     if(this.page==='awards'){
       const item=a=>'<div class="award'+(progress.earned(a.id)?' done':'')+'">'+icon(progress.earned(a.id)?'check':'lock',18)+
         '<div><b>'+a.name+'</b><p>'+a.text+'</p>'+(a.unlocks.length?'<small>Unlocks '+a.unlocks.map(rewardName).join(', ')+'</small>':'')+'</div></div>'
@@ -401,6 +405,7 @@ export class Menu {
     }
     if(this.page==='lobby')this.app.duo.bind()
     if(this.page==='profile')this.app.profile.bind()
+    if(this.page==='radio')this.app.radio.bind()
     if(this.page==='route')drawRoute(s,p.imperial,mark)
     this.items=Array.from(this.root.querySelectorAll('.row'))
     // Keep headings visible on short screens when opening a page. Otherwise
@@ -466,6 +471,8 @@ export class Menu {
     }
     if(name==='locked')return
     if(name.startsWith('profile-')){await app.profile.act(name.slice(8));return}
+    if(name.startsWith('radio-')){await app.radio.act(name.slice(6));return}
+    if(name==='radio'){this.go('radio');app.radio.open();return}
     if(name.startsWith('board-')){await app.board.act(name.slice(6),step);return}
     if(name==='board'){this.go('board');app.board.open();return}
     if(name==='challengeNow'){if(app.challenge)app.board.race(app.challenge,true);return}
@@ -569,6 +576,7 @@ export class Menu {
           }
         }
         if(key==='track'){app.audio.switchTrack(p.track);p.muted=false;if(!p.music)p.music=.35}
+        if(key==='source'&&!p.source&&app.radio.kit?.isPlaying)app.radio.kit.pause().catch(()=>{})
       }else if(key==='cinematic'){
         if(!event&&!app.reducedMotion.matches)p.cinematic=!p.cinematic
       }else if(key!=='traffic'||!event)p[key]=!p[key]

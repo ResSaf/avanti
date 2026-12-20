@@ -1,0 +1,92 @@
+// The car radio's logic, with MusicKit replaced by a small stand-in.
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {Radio,entry} from '../src/radio.js'
+import {lockReason,groups} from '../src/settings.js'
+import {actions} from '../src/keymap.js'
+
+function car(prefs={source:0,music:.5,muted:false}){
+  const app={prefs,menu:{page:'',build(){}},hud:{said:[],toast(t){this.said.push(t)}},audio:{cue(){}},applied:0,applyPrefs(){this.applied++}}
+  app.radio=new Radio(app,true)
+  return app
+}
+function kit(){
+  return {
+    isAuthorized:true,isPlaying:false,nowPlayingItem:null,volume:1,storefrontId:'se',calls:[],
+    async setQueue(q){this.calls.push(['queue',q]);this.nowPlayingItem={title:'Song',artistName:'Band',attributes:{url:'https://music.apple.com/x'}}},
+    async play(){this.calls.push(['play']);this.isPlaying=true},
+    async pause(){this.calls.push(['pause']);this.isPlaying=false},
+    async stop(){this.isPlaying=false},
+    async unauthorize(){this.isAuthorized=false},
+    async skipToNextItem(){this.calls.push(['next'])},
+    async skipToPreviousItem(){this.calls.push(['prev'])},
+    api:{music:async()=>({data:{data:[]}})}
+  }
+}
+
+test('API resources become playable lines, and unknown kinds are dropped',()=>{
+  assert.deepEqual(entry({id:'p.1',type:'library-playlists',attributes:{name:'Road'}}),{kind:'playlist',id:'p.1',title:'Road',note:'Playlist'})
+  assert.deepEqual(entry({id:'9',type:'songs',attributes:{name:'Volare',artistName:'Gipsy Kings'}}),{kind:'song',id:'9',title:'Volare',note:'Gipsy Kings'})
+  assert.equal(entry({id:'1',type:'music-videos',attributes:{name:'Clip'}}),null)
+  assert.equal(entry({id:'1',type:'songs'}),null)
+  assert.equal(entry(null),null)
+})
+
+test('nothing is loaded from Apple before the player asks, and the page offers to connect',async()=>{
+  const app=car()
+  assert.equal(app.radio.kit,null)
+  assert.equal(app.radio.connected,false)
+  assert.equal(await app.radio.toggle(),false)
+  assert.equal(await app.radio.skip(),false)
+  const html=app.radio.page()
+  assert.match(html,/data-action="radio-connect"/)
+  assert.doesNotMatch(html,/radio-play-/)
+})
+
+test('picking something switches the car to Apple Music and plays it',async()=>{
+  const app=car()
+  const k=app.radio.kit=kit()
+  app.radio.shelves=[['Your playlists',[{kind:'playlist',id:'p.1',title:'Road <b>',note:'Playlist'}]]]
+  const html=app.radio.page()
+  assert.match(html,/data-action="radio-play-0"/)
+  assert.match(html,/Road &#60;b&#62;/)
+  assert.match(html,/alt="Listen on Apple Music"/)
+  await app.radio.act('play-0')
+  assert.equal(app.prefs.source,1)
+  assert.deepEqual(k.calls,[['queue',{playlist:'p.1'}],['play']])
+  assert.equal(await app.radio.skip(),true)
+  assert.equal(await app.radio.toggle(),true)
+  assert.equal(k.isPlaying,false)
+})
+
+test('the Music slider and the Sound switch set the Apple Music volume',()=>{
+  const app=car({source:1,music:.25,muted:false})
+  const k=app.radio.kit=kit()
+  app.radio.level()
+  assert.equal(k.volume,.25)
+  app.prefs.muted=true
+  app.radio.level()
+  assert.equal(k.volume,0)
+})
+
+test('a song change is announced while driving and disconnecting returns to the built-in soundtrack',async()=>{
+  const app=car({source:1,music:.5,muted:false})
+  const k=app.radio.kit=kit()
+  await k.setQueue({});await k.play()
+  app.radio.sync(true)
+  assert.match(app.hud.said[0],/Song.*Band/)
+  await app.radio.act('disconnect')
+  assert.equal(app.prefs.source,0)
+  assert.equal(app.radio.connected,false)
+  assert.equal(app.radio.now,null)
+})
+
+test('settings carry the source and the built-in track choice steps aside for Apple Music',()=>{
+  const audio=groups.find(([name])=>name==='Audio')[1].map(([key])=>key)
+  assert.ok(audio.includes('source')&&audio.includes('radio'))
+  const app={state:{car:{}},prefs:{source:1},reducedMotion:{matches:false}}
+  assert.equal(lockReason(app,'track'),'Apple Music')
+  app.prefs.source=0
+  assert.equal(lockReason(app,'track'),'')
+  assert.ok(actions.some(([id,,code])=>id==='music'&&code==='KeyK'))
+})

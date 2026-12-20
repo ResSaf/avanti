@@ -24,6 +24,7 @@ import {HUD} from './hud.js'
 import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
+import {Radio} from './radio.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
@@ -36,13 +37,13 @@ function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:tiltFirst()?2:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor()),tunes:lineup.map(()=>false)
+    muted:false,track:0,source:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor()),tunes:lineup.map(()=>false)
   }
   if(staging)return p
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
-  const caps={steering:2,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1}
+  const caps={steering:2,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1,source:1}
   for(const key in p){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
@@ -84,6 +85,7 @@ export class Strada {
       this.save()
       if(!this.menu.page)this.hud.toast('Now playing   /   '+tracks[id],3)
     }
+    this.radio=new Radio(this,staging)
     this.keymap=new Keymap(staging)
     this.hud.keys=this.keymap
     // The loading screen lists the default keys. Show the player's own.
@@ -293,6 +295,7 @@ export class Strada {
     s.updateTraffic(0)
     this.trial.show(s,p.rival)
     this.audio.apply()
+    this.radio.level()
     this.hud.updatePrefs(p)
     this.hud.nextMap=0
     this.save()
@@ -373,9 +376,12 @@ export class Strada {
     if(name==='next'){
       p.muted=false
       if(!p.music)p.music=.38
-      this.audio.switchTrack((p.track+1)%tracks.length)
+      // With Apple Music chosen the key skips there, never in the built-in set.
+      if(this.radio.on)this.radio.skip().then(ok=>{if(!ok)this.hud.toast('Open Radio from Pause to pick your music',3)})
+      else this.audio.switchTrack((p.track+1)%tracks.length)
       this.applyPrefs()
     }
+    if(name==='music'&&this.radio.on)this.radio.toggle().then(ok=>{if(!ok)this.hud.toast('Open Radio from Pause to pick your music',3)})
     if(name==='full')this.fullscreen()
     this.invalidate()
   }

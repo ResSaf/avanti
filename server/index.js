@@ -1,5 +1,6 @@
 import {player} from './player.js'
 import {board} from './board.js'
+import {music} from './music.js'
 
 // Same-origin two-seat rendezvous. No room list, names or cumulative driving log.
 // Access to the host action and each of the two seats is independent.
@@ -132,6 +133,7 @@ export default {
     if(path==='/api/drive')return exchange(request,env)
     if(path==='/api/player')return player(request,env)
     if(path==='/api/board')return board(request,env)
+    if(path==='/api/music')return music(request,env)
     if(rootPage&&(path==='/'||path==='/index.html')&&['GET','HEAD'].includes(request.method)){
       return new Response(request.method==='HEAD'?null:rootPage,{headers:{
         'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-cache','Referrer-Policy':'no-referrer',

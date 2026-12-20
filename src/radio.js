@@ -169,7 +169,7 @@ export class Radio{
           if(this.kit&&!this.connected)this.notice='Apple Music is ready. Choose Connect once more to sign in.'
         }else{
           try{await this.kit.authorize()}catch{ /* Closed or blocked. */ }
-          if(this.connected){this.source(1);await this.browse()}
+          if(this.connected){this.source(1);this.app.tally?.count('radio');await this.browse()}
           else this.notice='Not connected. The Apple sign-in window was closed or blocked by the browser.'
         }
       }else if(name==='disconnect'&&this.kit){

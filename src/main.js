@@ -25,6 +25,7 @@ import {Menu} from './menu.js'
 import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
 import {Radio} from './radio.js'
+import {Tally} from './tally.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
@@ -86,6 +87,8 @@ export class Strada {
       if(!this.menu.page)this.hud.toast('Now playing   /   '+tracks[id],3)
     }
     this.radio=new Radio(this,staging)
+    this.tally=new Tally(staging)
+    this.tally.count('visit',matchMedia('(display-mode: standalone)').matches||navigator.standalone?'app':'',matchMedia('(pointer: coarse)').matches?'touch':'')
     this.keymap=new Keymap(staging)
     this.hud.keys=this.keymap
     // The loading screen lists the default keys. Show the player's own.
@@ -391,6 +394,8 @@ export class Strada {
   event(type,data){
     const {state:s,hud,game:g}=this
     this.audio.cue(type,data)
+    if(type==='start'&&!s.pair)this.tally.count(s.competing?'race':s.racing?'trial':'drive','car'+s.carId)
+    if(type==='finish'&&(s.racing||s.competing))this.tally.count('finish')
     if(type==='blowout')this.input.feedback.blowout()
     if(type==='impact'){
       hud.expire(Infinity)

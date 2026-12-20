@@ -368,7 +368,7 @@ def profiles(i):
                 1.2:.983,1.54:.98,1.85:.968,2.065:.942,2.16:.914,n0:.862}
             return ([(station(y),v) for y,v in {**wide,**square}.items()],
                 [(tail,1.06),(-2.3,1.075),(-1.8,1.07),(-1.2,1.055),(-.4,1.035),(.4,1.015),(1.0,1.0),(1.5,.99),(1.9,.972),(2.15,.945),(nose,.885)],
-                [(tail,1.17),(-2.3,1.2),(-1.9,1.22),(-1.4,1.2),(-.5,1.12),(.4,1.1),(1.05,1.095),(1.5,1.082),(1.9,1.056),(2.15,1.022),(nose,.955)],
+                [(tail,1.17),(-2.3,1.2),(-1.9,1.22),(-1.4,1.2),(-.5,1.12),(.4,1.1),(1.05,1.09),(1.5,1.068),(1.9,1.04),(2.15,1.006),(nose,.945)],
                 [(y,v*.75) for y,v in lines[3]],[(y,v*(.75 if y<.3 else .5)) for y,v in lines[4]])
         return lines
     if i==0:
@@ -411,7 +411,7 @@ def top(y,a):
         z=mix(H,B+rz,f)-crown
         # A soft character line separates the front wings from the bonnet.
         ridge=smooth(.83,1.28,y)*smooth(nose,2.045,y)
-        z+=ridge*(.005 if model in (3,4) else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
+        z+=ridge*(.005 if model==3 else .017 if model==4 else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
     else:
         t=(k-.7)/.3*pi*.5
         power=.692 if kin==2 else .8 if model in (3,4) else 1.
@@ -747,6 +747,16 @@ def shell():
                 yy,zz=y+radial[0]*t[0]*a,z+radial[1]*t[0]*a
                 return project(s*(sideX(yy,zz)+t[1]*a),yy,zz)
             grid('01 · Arch  /  protective band',body,[(-.004,-.003),(0,.011),(.052,.011),(.066,-.002)],band,DARK,rev=s<0)
+    if model==4 and not lod:
+        # Two-tone body: a dark sill between the arch bands and a dark lower tail
+        # make the painted body read lighter and higher off the road.
+        y0,y1=axles[0]+wr+.05,axles[1]-wf-.05
+        for s in (-1,1):
+            grid('01 · Sill  /  cladding',seq(y0,y1,26),seq(.262,.43,5),
+                 lambda y,z,s=s:onSide(s,y,z+.03*smooth(y1,y0,y),.024),DARK,rev=s<0)
+        half=curve(tail,width)*.66
+        grid('01 · Tail  /  lower cladding',seq(-half,half,25),seq(.3,.5,6),
+             lambda x,z:onEnd(-1,x,z,.012),DARK,rev=True)
     if model==4:
         # A dark lower nose breaks up the tall front, as on any car that rides high.
         half=curve(nose,width)*.6

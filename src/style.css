@@ -421,3 +421,15 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
  .garage .dataRows span{font-size:11px;letter-spacing:.04em}
  :is(.garage,.workshop) .row{min-height:clamp(38px,5.25vh,56px)}
 }
+/* Apple Music strip on the driving screen. */
+#radio{position:absolute;left:50%;top:var(--bottom);transform:translateX(-50%);display:flex;align-items:center;gap:.15em;height:42px;padding:0 6px 0 16px;border-radius:2rem;background:#0e151d8c;font-size:var(--type);line-height:1.15;color:#fff;transition:opacity .4s ease;max-width:min(40vw,30em)}
+#radio[hidden]{display:none}
+#radio.idle{opacity:.38}
+#radio button{background:none;border:0;color:inherit;height:42px;width:40px;display:grid;place-items:center;cursor:pointer;flex-shrink:0;padding:0}
+#radio button.song{width:auto;min-width:0;flex-shrink:1;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;margin-right:.5em;font:inherit}
+#radio .song b,#radio .song span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#radio .song b{font-size:.82em;font-weight:560}
+#radio .song span{font-size:.7em;color:#c5cdd1}
+#radio .song span:empty{display:none}
+#radio button:hover,#radio button:focus-visible{color:var(--gold)}
+@media (max-width:900px){#radio{max-width:34vw;padding-left:12px}#radio .song span{display:none}#radio button{width:34px}}

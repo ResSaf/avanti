@@ -69,6 +69,12 @@ export class HUD{
         <span id="units">km/h</span>
         <div class="assists"><span id="abs">ABS</span><span id="driveMode">Tour</span><span id="tcs">TCS</span></div>
       </div>
+      <div id="radio" hidden>
+        <button class="song" data-do="radioOpen" aria-label="Open Radio"><b id="radioTitle"></b><span id="radioArtist"></span></button>
+        <button data-do="prev" aria-label="Previous song">`+icon('skipBack',18)+`</button>
+        <button data-do="music" id="radioPlay" aria-label="Play or pause"></button>
+        <button data-do="next" aria-label="Next song">`+icon('skipNext',18)+`</button>
+      </div>
       <strong id="duoCount" hidden aria-live="polite"></strong>
       <button class="signal" id="signal" aria-live="polite" data-do="recover" hidden disabled></button>
       `+touchLayout()
@@ -81,6 +87,14 @@ export class HUD{
     this.wideCabin=matchMedia('(min-aspect-ratio:4/3)')
     this.mapFrame=hud.querySelector('.navigator')
     hud.querySelectorAll('button[data-do]').forEach(b=>b.onclick=()=>{onAction(b.dataset.do);b.blur()})
+    // The radio strip rests as a dim line. A hover brings it back, and so
+    // does the first tap, which then does nothing else.
+    const strip=$('radio')
+    strip.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')this.wakeRadio()})
+    strip.addEventListener('click',e=>{
+      if(strip.classList.contains('idle')){e.stopPropagation();e.preventDefault()}
+      this.wakeRadio()
+    },true)
   }
   updatePrefs(p){
     $('sound').innerHTML=icon(p.muted?'muted':'volume',20)
@@ -101,6 +115,26 @@ export class HUD{
     text(partner,value)
     partner.hidden=!value
     if(!value)$('duoCount').hidden=true
+  }
+  // Show what Apple Music is playing, or hide the strip with null.
+  radio(now,playing){
+    const strip=$('radio')
+    strip.hidden=!now
+    if(!now)return
+    const changed=$('radioTitle').textContent!==now.title||this.radioPlaying!==playing
+    text($('radioTitle'),now.title)
+    text($('radioArtist'),now.artist)
+    if(this.radioPlaying!==playing){
+      this.radioPlaying=playing
+      $('radioPlay').innerHTML=icon(playing?'pause':'resume',18)
+    }
+    if(changed)this.wakeRadio()
+  }
+  wakeRadio(){
+    const strip=$('radio')
+    strip.classList.remove('idle')
+    clearTimeout(this.radioRest)
+    this.radioRest=setTimeout(()=>strip.classList.add('idle'),5000)
   }
   toast(value,seconds=2){
     text($('now'),value)

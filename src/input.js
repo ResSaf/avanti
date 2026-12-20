@@ -131,6 +131,8 @@ export class Input {
           if(code){
             if(app.menu.page)app.menu.key(code)
             else if(commands[code]&&i!==1)app.action(commands[code])
+            // On the road the D-pad is the radio: left and right skip, down pauses.
+            else if(i>=13)app.action(i===13?'music':i===14?'prev':'next')
           }
         }
         this.pressed[i]=active

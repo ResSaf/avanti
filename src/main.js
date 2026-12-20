@@ -434,7 +434,10 @@ export class Strada {
       this.trial.finish(s,this.record,!staging)
       // Save progress, then put a new personal best on the leaderboard.
       const sent=this.trial.sent,board=s.stage?s.stage.id:'tour',car=s.carId,tune=s.tune
-      this.profile.push().then(()=>sent&&this.board.submit(board,car,tune,sent))
+      // Tour handling adds grip, so its times stay off the shared board.
+      const aided=s.assist==='tour'
+      if(sent&&aided)this.board.notice='Personal best saved. Leaderboard times need Sport handling.'
+      this.profile.push().then(()=>sent&&!aided&&this.board.submit(board,car,tune,sent))
       this.menu.show('finish')
     }
   }

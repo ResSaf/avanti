@@ -896,6 +896,7 @@ test('A personal best reaches the leaderboard, and another player races its ghos
   const settle=async a=>{for(let i=0;i<6;i++){await a.profile.queue;await new Promise(done=>setTimeout(done,5))}}
   // First player: drive stage s1 for real samples, finish, and the run is posted.
   const a=app(),m=a.menu,s=a.state
+  a.prefs.assist=1;a.applyPrefs()
   a.action('pause');await m.act('trial');await m.act('stage-s1')
   s.started=true
   for(let i=1;i<=200;i++){Object.assign(s,{d:Math.min(3999.9,i*20),runTime:i*.5});a.trial.tick(s)}
@@ -995,4 +996,22 @@ test('Menus say what they will do: restart names the run, and fixed settings say
   assert.equal(lockReason(a,'gearbox'),'')
   await a.select(6)
   assert.equal(lockReason(a,'gearbox'),'Single speed')
+})
+test('A personal best goes to the leaderboard only when it was driven with Sport handling',async()=>{
+  for(const [assist,expected] of [[0,0],[1,1]]){
+    const a=app(),m=a.menu,s=a.state
+    a.prefs.assist=assist;a.applyPrefs()
+    const calls=[]
+    a.board.submit=(...args)=>{calls.push(args);return Promise.resolve()}
+    a.profile.push=()=>Promise.resolve()
+    await m.act('stage-s1')
+    s.started=true
+    assert.equal(lockReason(a,'assist'),'Fixed during a run')
+    a.trial.finish=()=>{a.trial.sent='AAAA'}
+    Object.assign(s,{d:4000.3,runTime:200});s.tick()
+    await new Promise(r=>setTimeout(r,0))
+    assert.equal(calls.length,expected)
+    assert.equal(/need Sport handling/.test(m.root.textContent),!expected)
+    if(expected)assert.deepEqual(calls[0].slice(0,3),['s1',s.carId,s.tune])
+  }
 })

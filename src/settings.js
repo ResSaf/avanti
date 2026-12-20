@@ -17,7 +17,7 @@ export const groups=[
     ['fullscreen','Fullscreen','Use the entire screen when supported by the browser.']
   ]],
   ['Driving',[
-    ['assist','Handling','Tour helps you hold a line. Sport gives the rear wheels more freedom to slide.'],
+    ['assist','Handling','Tour helps you hold a line. Sport gives the rear wheels more freedom to slide. Leaderboard times need Sport.'],
     ['gearbox','Transmission','Shift manually with paddles or let the gearbox choose.'],
     ['traffic','Road traffic','Add passing cars and oncoming traffic in free drive.'],
     ['rival','Time trial rival','Follow your best run or the reference car.'],
@@ -53,7 +53,7 @@ export function lockReason(app,key){
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'
   if(key==='gearbox'&&s.car.electric)return 'Single speed'
   // The weather a timed run finishes in is the weather it is credited for.
-  if(key==='weather'&&s.racing&&s.started&&!s.finished)return 'Fixed during a run'
+  if((key==='weather'||key==='assist')&&s.racing&&s.started&&!s.finished)return 'Fixed during a run'
   if(key==='cinematic'&&app.reducedMotion.matches)return 'Reduced motion'
   if(key==='reach'&&app.prefs.steering===1)return 'Not for buttons'
   if(key==='fullscreen'&&document.fullscreenEnabled===false)return 'Unavailable'

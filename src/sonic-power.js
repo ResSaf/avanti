@@ -188,7 +188,8 @@ export class PowerUnit{
     const car=this.car=this.cars[id]||this.cars[0]
     // The Corrente (6) and the Vetta (7) have no engine to model.
     this.electric=id===6||id===7
-    this.eA=this.eB=this.eC=this.eLoad=this.eLp=this.eBp=0
+    this.eA=this.eB=this.eC=this.eD=this.eE=this.eLoad=this.eLp=this.eBp=0
+    this.eTone??=1
     this.carId=car.id
     this.cyl=0
     this.next=this.cycle*car.spacing.length
@@ -249,29 +250,43 @@ export class PowerUnit{
   // No combustion and no whistle: a low, soft hum from the motors that
   // rises only a little with speed, under a dull rush of air that swells
   // with the power drawn and returns more quietly while they regenerate.
+  // An electric car, after the sports cars whose motors and reduction
+  // gears can be heard: a whine whose pitch is tied to road speed alone,
+  // climbing from nothing, and whose loudness is tied to how hard the
+  // motors are working. The gear mesh is the main voice, sung by two
+  // motors a hair apart and roughened once per shaft turn. A motor order
+  // sits above it and a soft half order below. No firing pulses.
   hum(L,R,x,dx){
     const n=L.length,dt=this.dt,w=this.sine
     let gas=x[1],torque=x[2],speed=x[3],live=x[10],hear=x[19],cab=x[14]
-    const ease=Math.min(1,dt*30)
+    const ease=Math.min(1,dt*26)
     for(let i=0;i<n;i++){
       gas+=dx[1];torque+=dx[2];speed+=dx[3];live+=dx[10];hear+=dx[19];cab+=dx[14]
       const v=speed*65
-      const regen=Math.max(0,.3-gas)*Math.min(1,v*.08)*.3
+      const regen=Math.max(0,.3-gas)*Math.min(1,v*.08)*.45
       this.eLoad+=ease*(Math.max(torque,regen)-this.eLoad)
-      const drive=this.eLoad,hz=46+4.6*v
+      const drive=this.eLoad,hz=39.6*v
       this.eA=(this.eA+hz*dt)%1
-      this.eB=(this.eB+hz*2.01*dt)%1
-      this.eC=(this.eC+hz*3.02*dt)%1
-      const tone=(w[(this.eA*4096)&4095]+.42*w[(this.eB*4096)&4095]+.12*w[(this.eC*4096)&4095])*
-        Math.min(1,v*.4)*(.012+.085*drive)
-      // Two gentle low-pass stages, opened a little by speed. No resonance.
-      const f=Math.min(.5,2*Math.PI*(420+9*v+380*drive)*dt)
+      this.eB=(this.eB+hz*1.005*dt)%1
+      this.eC=(this.eC+hz*1.68*dt)%1
+      this.eD=(this.eD+hz*.5*dt)%1
+      this.eE=(this.eE+hz*.04*dt)%1
+      const rough=1+.22*w[(this.eE*4096)&4095]
+      // High notes are kept from turning shrill.
+      const soft=1/(1+hz*hz/9e6),softer=1/(1+hz*hz*2.82/9e6)
+      const mesh=.5*(w[(this.eA*4096)&4095]+w[(this.eB*4096)&4095])*rough*soft
+      const order=.42*w[(this.eC*4096)&4095]*softer
+      const body=.3*w[(this.eD*4096)&4095]
+      const tone=(mesh+order+body)*Math.min(1,v*.3)*(.0025+.05*drive*Math.sqrt(drive))*this.eTone
+      // Two gentle low-pass stages at a fixed pitch, so nothing sweeps.
+      const f=Math.min(.5,2*Math.PI*(380+5*v)*dt)
       this.eLp+=f*(this.random()-this.eLp)
       this.eBp+=f*(this.eLp-this.eBp)
-      const swell=(.03+drive)*Math.min(1,v*.07)*(.4+.6*Math.min(1,v/40))
+      const run=Math.min(1,v/40)
+      const swell=(.14+.3*drive)*run*Math.sqrt(run)
       const gain=live*hear*(1-.2*cab)
-      L[i]=gain*(tone+1.5*swell*this.eBp)
-      R[i]=gain*(.94*tone+1.5*swell*(.7*this.eBp+.3*this.eLp))
+      L[i]=gain*(tone+1.3*swell*this.eBp)
+      R[i]=gain*(.94*tone+1.3*swell*(.7*this.eBp+.3*this.eLp))
     }
   }
   process(L,R,x,dx){

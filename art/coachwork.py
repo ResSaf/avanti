@@ -346,6 +346,19 @@ def profiles(i):
             [(-2.274,.194),(-2.08,.195),(-1.4,.221),(-.81,.202),(-.17,.142),(.5,.132),(1.2,.161),(1.54,.151),(1.97,.18),(2.24,.178)],
         ))
         lines=tuple([(station(y),v) for y,v in line.items()] for line in (wide,belt,bonnet,fall,turn))
+        if model==3:
+            # Taut surfacing: no waist between the wheels, a belt that runs
+            # straight from the rear deck to the front wing, and a tighter
+            # turn at the shoulder so the side meets the top on a crisp line.
+            # The corners are squarer in plan and the nose falls less steeply.
+            flat={t0:.9,-2.194:.94,-2.04:.976,-1.73:.986,-1.39:.988,-1.06:.985,-.74:.981,-.44:.978,-.06:.976,.42:.975,.76:.976,
+                1.54:.971,1.85:.954,2.065:.918,2.16:.884,n0:.822}
+            straight={-1.66:.868,-1.36:.859,-1.04:.849,-.78:.842,-.36:.829,.15:.814,.52:.803,.9:.792,1.22:.782,
+                1.47:.768,1.67:.735,1.9:.668,2.075:.598,n0:.512}
+            # The bonnet lies nearly level between lower front wings.
+            lid={.84:.834,1.285:.802,1.72:.738,1.967:.678,n0:.606}
+            taut=tuple([(station(y),v) for y,v in line.items()] for line in ({**wide,**flat},{**belt,**straight},{**bonnet,**lid}))
+            return (taut[0],taut[1],taut[2],[(y,v*.72) for y,v in lines[3]],[(y,v*(.72 if y<.3 else .52)) for y,v in lines[4]])
         if model==4:
             # The Vetta: a high waist and bonnet, a blunt nose and a tall tail.
             return (lines[0],
@@ -388,15 +401,15 @@ def top(y,a):
     if k<=.7:
         u=k/.7
         f=smooth((.39,.34,.53)[kin],1,u)
-        crown=(.030,.025,.014)[kin]*u*u*(1-f)
+        crown=(.016 if model==3 else (.030,.025,.014)[kin])*u*u*(1-f)
         x=(W-rx)*u
         z=mix(H,B+rz,f)-crown
         # A soft character line separates the front wings from the bonnet.
         ridge=smooth(.83,1.28,y)*smooth(nose,2.045,y)
-        z+=ridge*(.015,.026,.008)[kin]*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
+        z+=ridge*(.005 if model==3 else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
     else:
         t=(k-.7)/.3*pi*.5
-        power=.692 if kin==2 else 1.
+        power=.692 if kin==2 else .8 if model==3 else 1.
         x=W-rx+rx*abs(sin(t))**power
         z=B+rz*abs(cos(t))**power
     return x*sign(a),z
@@ -405,7 +418,7 @@ def top(y,a):
 def topheight(y,x):
     W=curve(y,width); rx=curve(y,roll)
     if abs(x)<=W-rx:return top(y,abs(x)/(W-rx)*.7)[1]
-    p=.692 if kin==2 else 1.
+    p=.692 if kin==2 else .8 if model==3 else 1.
     return curve(y,waist)+curve(y,shoulder)*max(0,1-((abs(x)-W+rx)/rx)**(2/p))**(.5*p)
 
 
@@ -423,7 +436,7 @@ def sideX(y,z):
     d=archDistance(y,z)
     field=smooth(axles[0]+.31,axles[0]+.65,y)*smooth(axles[1]-.31,axles[1]-.65,y)
     taper=smooth(0,.65,t)*(.113-.033*field)
-    crease=(.021,.038,.010)[kin]*smooth(.068,.32,t)*smooth(.58,.42,t)*field
+    crease=(.007 if model==3 else (.021,.038,.010)[kin])*smooth(.068,.32,t)*smooth(.58,.42,t)*field
     rocker=.023*smooth(.25,.14,z)*field
     if kin==2:
         # Box-flared lips and a flatter door pressing on the 1982 shell.

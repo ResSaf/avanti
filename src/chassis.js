@@ -28,8 +28,8 @@ setup[6]={wb:2.95,radius:.358,front:.492,height:.398,inertia:1.93,drive:.44,
   nose:2.357,tail:2.543,redline:7850,gears:[262],
   corner:10.7,aero:.000118,delivery:.028,spring:1.03,brakes:.6,lock:.462,boost:1,launch:.86}
 // The Vetta sits its occupants and its mass higher, on softer springs.
-setup[7]={wb:3.029,radius:.408,front:.495,height:.512,inertia:2.08,drive:.45,
-  nose:2.468,tail:2.672,redline:7850,gears:[252],
+setup[7]={wb:3.02,radius:.402,front:.495,height:.512,inertia:2.08,drive:.45,
+  nose:2.37,tail:2.6,redline:7850,gears:[252],
   corner:9.8,aero:.00008,delivery:.03,spring:.9,brakes:.598,lock:.455,boost:1,launch:.8}
 
 export function setRatio(s,snap){

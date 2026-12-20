@@ -294,20 +294,26 @@ def merge(name,objs=None):
 def chassis(i):
     global car,kin,wb,wr,wf,track,axles,tail,nose,hub,deckbase,coachSurface,model
     coachSurface=None
-    # The Vetta is drawn as a Corrente and then raised: see raise_body().
+    # The Vetta shares the Corrente's conventions on its own taller lines.
     model=i
     car=i=3 if i==4 else i
     # The Corrente is an electric four-door grand tourer of the same house.
     # It inherits the Corsa's coachbuilding conventions on a longer chassis.
     kin=(0,1,2,0)[i]
     wr,wf=(.352,.364,.334,.358)[i],(.340,.352,.322,.352)[i]
+    if model==4:wr,wf=.402,.396
     wb=(2.54,2.77,2.49,2.95)[i]
-    if model==4:wb=2.9
+    if model==4:wb=3.02
     axles=(-wb/2-.068,wb/2-.068)
     tail,nose=(-2.274,-2.36,-2.208,-2.543)[i],(2.24,2.305,2.215,2.357)[i]
+    if model==4:tail,nose=-2.6,2.37
     track=(.993,1.036,.955,.998)[i]
     hub=track-(.151 if i!=2 else .132)
     deckbase=(.147,.13,.164,.15)[i]
+    if model==4:deckbase=.21
+    # How far the Vetta carries its lamps, mirrors and handles above the Corrente's.
+    global high
+    high=.23 if model==4 else 0
 
 # Separate longitudinal master sections retain the beltline of each coupe.
     global width,waist,hood,shoulder,roll
@@ -336,7 +342,14 @@ def profiles(i):
             [(-2.274,.072),(-2.05,.104),(-1.45,.131),(-1.05,.125),(-.48,.088),(.19,.084),(.67,.091),(1.23,.106),(1.64,.117),(1.97,.112),(2.24,.081)],
             [(-2.274,.194),(-2.08,.195),(-1.4,.221),(-.81,.202),(-.17,.142),(.5,.132),(1.2,.161),(1.54,.151),(1.97,.18),(2.24,.178)],
         ))
-        return tuple([(station(y),v) for y,v in line.items()] for line in (wide,belt,bonnet,fall,turn))
+        lines=tuple([(station(y),v) for y,v in line.items()] for line in (wide,belt,bonnet,fall,turn))
+        if model==4:
+            # The Vetta: a high waist and bonnet, a blunt nose and a tall tail.
+            return (lines[0],
+                [(tail,1.07),(-2.3,1.1),(-1.8,1.11),(-1.2,1.09),(-.4,1.06),(.4,1.04),(1.0,1.03),(1.5,1.01),(1.9,.95),(2.15,.87),(nose,.78)],
+                [(tail,1.17),(-2.3,1.2),(-1.9,1.22),(-1.4,1.2),(-.5,1.12),(.4,1.1),(1.05,1.09),(1.5,1.05),(1.9,.99),(2.15,.93),(nose,.85)],
+                lines[3],lines[4])
+        return lines
     if i==0:
         return (
             [(tail,.871),(-2.194,.919),(-2.04,.968),(-1.73,.989),(-1.39,.993),(-1.06,.987),(-.74,.966),(-.44,.934),(-.06,.92),(.42,.929),(.76,.957),(1.2,.976),(1.54,.966),(1.85,.939),(2.065,.889),(2.16,.85),(nose,.794)],
@@ -735,6 +748,14 @@ def undertray():
 def glasshouseSections():
     # Height, upper rail distance from centre, plan-view crown of the windscreen,
     # tumblehome to the shoulder. These are independent from the side stampings.
+    if model==4:
+        # A long roof held to the rear axle, upright sides and a short raked tail.
+        return (
+            [(-2.3,1.22),(-2.1,1.3),(-1.85,1.41),(-1.55,1.51),(-1.2,1.59),(-.8,1.64),(-.4,1.66),(0,1.665),(.2,1.65),(.4,1.6),(.6,1.5),(.82,1.36),(1.0,1.22),(1.12,1.12)],
+            [(-2.3,.74),(-1.8,.69),(-1.2,.66),(-.4,.655),(.2,.66),(.5,.69),(.8,.74),(1.12,.8)],
+            [(-2.3,.087),(-1.0,.039),(-.2,-.021),(.3,-.1),(.8,-.2),(1.12,-.27)],
+            [(-2.3,.84),(-1.4,.87),(-.6,.87),(.2,.87),(.75,.86),(1.12,.82)],
+            [(-2.15,-1.05,.884),(.26,.98,.956)],(-1.65,.9))
     if car==3:
         S=station
         return (
@@ -1043,8 +1064,8 @@ def registration():
 
 def corsaLights():
     def lens(x,p,d=0):
-        z=p+lightRise(x)
-        inset=endInset(-1,x,.691+lightRise(x))-tailLine(.691+lightRise(x),x)
+        z=p+lightRise(x)+high
+        inset=endInset(-1,x,.691+high+lightRise(x))-tailLine(.691+high+lightRise(x),x)
         relief=.006*smooth(.757,.853,abs(x))
         return x,tail+inset+.051-relief-d,z
     n=N(76,18)
@@ -1060,7 +1081,7 @@ def corsaLights():
         edge=rectangularBorder(U,V)
         def housing(uv,t):
             x,p=pocket(*uv)
-            body=onEnd(-1,x,p+lightRise(x),-.018)
+            body=onEnd(-1,x,p+high+lightRise(x),-.018)
             face=lens(x,p,.003)
             return tuple(mix(Vector(body),Vector(face),t))
         grid('21 · Recess  /  return',edge,[0.,1.],housing,DARK,closedU=True)
@@ -1130,7 +1151,7 @@ def corsaLights():
                  lambda q,v:reverse(x+q,v,.0117),PIANO,rev=s<0)
     if lod:
         legend('22 · Casting','VERONA',lambda x,z,d:lens(x,z,.029+d),0,.678,.0255,.046,.099,.0068,IVORY)
-        legend('22 · Designation',('CORRENTE','VETTA')[model-3] if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
+        legend('22 · Designation',('CORRENTE','VETTA')[model-3] if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z+high,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
         if car!=3:legend('22 · Displacement','6S',lambda x,z,d:onEnd(-1,x,z,.016),.118,.563,.033,.038,.046,.0074,IVORY,.39)
     else:
         legend('22 · Rear casting  /  Verona','VERONA',lambda x,z,d:lens(x,z,.009+d),0,.679,.0255,.046,.099,.0058,IVORY,raised=True)
@@ -1407,7 +1428,7 @@ def mirrors():
     # A two-part aerodynamic shell pinches down to the mounting arm.
     y0=(.426,.511,.346)[kin]
     z0=(.966,.936,.948)[kin]
-    if car==3:y0,z0=station(.426),z0+.034
+    if car==3:y0,z0=station(.426),z0+.034+high
     for s in (-1,1):
         cx=(.98,1.003,.951)[kin]
         def shell(a,depth):
@@ -1443,7 +1464,7 @@ def flanks():
     front=axles[1]-wf-.051
     handles=[((-.316,-.259,-.373)[kin],(.727,.651,.684)[kin])]
     # The four-door has a handle at the trailing edge of each door.
-    if car==3:handles=[(-.02,.765),(-.985,.772)]
+    if car==3:handles=[(-.02,.765+high),(-.985,.772+high)]
     for s in (-1,1):
         def sill(t,v):
             x,z=v
@@ -1589,7 +1610,7 @@ def flanks():
         y=(.831,-.978,.696)[kin]
         z=(.651,.719,.638)[kin]
         # On the Corrente the same round door covers the charging socket.
-        if car==3:y,z=-1.62,.78
+        if car==3:y,z=-1.62,.78+high
         tube('15 · Fuel cap seal',[onSide(1,y+.061*cos(a),z+.056*sin(a),.002) for a in seq(0,tau,36)[:-1]],.00225,DARK,5,True)
         if kin==2:
             tap=onSide(1,y+.042,z,.004)
@@ -1872,8 +1893,8 @@ def bumperReturns():
     for s in (-1,1):
         def spats(t,pt):
             v,d=pt
-            z0=mix(.101,.133,smooth(-.86,.884,t))
-            z1=mix(.246,.173,smooth(-.63,.93,t))+.015*sin(pi*clamp(t))
+            z0=mix(.101,.133,smooth(-.86,.884,t))+high*.26
+            z1=mix(.246,.173,smooth(-.63,.93,t))+.015*sin(pi*clamp(t))+high*.26
             z=mix(z0,z1,v)
             y=mix(tail,depth,max(t,0.))
             q=mix(.751,1,min(t,0)+1.)
@@ -3235,101 +3256,6 @@ def pivot(name,parent,group,position,size):
     return ob
 
 
-def _eased(knots,lo,hi,blend=.07):
-    """A smooth monotonic map whose slope steps between the given levels."""
-    x=np.linspace(lo,hi,int((hi-lo)*2000)+1)
-    slope=np.full_like(x,knots[0][1])
-    for at,value in knots[1:]:
-        t=np.clip((x-at+blend)/(2*blend),0,1)
-        slope+=(value-slope)*t*t*(3-2*t)
-    y=np.concatenate([[0],np.cumsum((slope[1:]+slope[:-1])*.5*np.diff(x))])
-    return x,y,slope
-
-
-def raise_body(group):
-    """Turn the finished grand tourer body into a tall coupe on larger wheels.
-
-    The sills rise for ground clearance, the wheel openings grow with the
-    wheels in both directions and everything above them stretches towards a
-    1.65 m roof. Each map is smooth, so reflections stay unbroken."""
-    global wr,wf,wb,axles,tail,nose
-    grow=1.14
-    old=wr
-    # Height: firm under the hubs, with the wheel through the arch, then tall.
-    zx,zy,zs=_eased([(-1,.8),(old,grow),(.76,1.31)],-.5,3)
-    zy+=old*grow-np.interp(old,zx,zy)
-    # Length: the same growth around each axle, unchanged elsewhere.
-    r,f=axles
-    yx,yy,ys=_eased([(-9,1),(r-.46,grow),(r+.46,1),(f-.46,grow),(f+.46,1)],-4,4)
-    yy-=np.interp(0,yx,yy)
-    seen=set()
-    for ob in group.objects:
-        m=ob.data
-        if m.name in seen:continue
-        seen.add(m.name)
-        n=len(m.vertices)
-        co=np.empty(n*3,np.float32);m.vertices.foreach_get('co',co);co=co.reshape(-1,3)
-        normal=np.empty(len(m.loops)*3,np.float32);m.corner_normals.foreach_get('vector',normal);normal=normal.reshape(-1,3)
-        vi=np.empty(len(m.loops),np.int32);m.loops.foreach_get('vertex_index',vi)
-        at=co[vi]
-        normal[:,1]/=np.interp(at[:,1],yx,ys)
-        normal[:,2]/=np.interp(at[:,2],zx,zs)
-        normal/=np.maximum(np.linalg.norm(normal,axis=1),1e-9)[:,None]
-        co[:,1]=np.interp(co[:,1],yx,yy)
-        co[:,2]=np.interp(co[:,2],zx,zy)
-        m.vertices.foreach_set('co',co.ravel())
-        m.normals_split_custom_set(normal.tolist())
-        m.update()
-    axles=(float(np.interp(r,yx,yy)),float(np.interp(f,yx,yy)))
-    wb=axles[1]-axles[0]
-    tail,nose=float(np.interp(tail,yx,yy)),float(np.interp(nose,yx,yy))
-    wr,wf=old*grow,wf*grow
-    stance(group)
-
-
-# Extra height along the raised body, by station from tail to nose: a
-# blunt, tall bonnet, a roof held to the rear axle and a high, short tail.
-STANCE=((-2.75,.03),(-2.55,.11),(-2.33,.18),(-2.12,.27),(-1.92,.21),(-1.72,.14),(-1.5,.125),(-1.3,.11),(-1.1,.045),(-.88,0),
-        (.68,0),(.9,.02),(1.1,.05),(1.3,.085),(1.5,.13),(1.9,.125),(2.3,.105),(2.55,.085))
-def stance(group):
-    """Lift the upper body by station. The wheel openings and sills stay.
-
-    Along the centre the lift begins low, so the nose and tail grow tall.
-    On the outer skin it begins above the wheel openings, which leaves the
-    arches round and builds a shoulder over each wheel."""
-    gx=np.linspace(-3,3,6001)
-    gl=np.interp(gx,[k[0] for k in STANCE],[k[1] for k in STANCE])
-    kernel=np.ones(361)/361
-    for _ in range(2):gl=np.convolve(np.pad(gl,180,mode='edge'),kernel,mode='valid')
-    ease=lambda t:(lambda u:u*u*(3-2*u))(np.clip(t,0,1))
-    def height(x,y,z):
-        side=ease((np.abs(x)-.8)/.15)
-        start=.62+.26*side
-        return z+np.interp(y,gx,gl)*ease((z-start)/(.2-.04*side))
-    seen=set()
-    h=.0015
-    for ob in group.objects:
-        m=ob.data
-        if m.name in seen:continue
-        seen.add(m.name)
-        co=np.empty(len(m.vertices)*3,np.float32);m.vertices.foreach_get('co',co);co=co.reshape(-1,3).astype(np.float64)
-        normal=np.empty(len(m.loops)*3,np.float32);m.corner_normals.foreach_get('vector',normal);normal=normal.reshape(-1,3).astype(np.float64)
-        vi=np.empty(len(m.loops),np.int32);m.loops.foreach_get('vertex_index',vi)
-        x,y,z=co[vi].T
-        # Normals follow the inverse transpose of the local slope of the lift.
-        a=(height(x+h,y,z)-height(x-h,y,z))/(2*h)
-        b=(height(x,y+h,z)-height(x,y-h,z))/(2*h)
-        c=np.maximum((height(x,y,z+h)-height(x,y,z-h))/(2*h),.2)
-        normal[:,0]-=a*normal[:,2]/c
-        normal[:,1]-=b*normal[:,2]/c
-        normal[:,2]/=c
-        normal/=np.maximum(np.linalg.norm(normal,axis=1),1e-9)[:,None]
-        co[:,2]=height(co[:,0],co[:,1],co[:,2])
-        m.vertices.foreach_set('co',co.astype(np.float32).ravel())
-        m.normals_split_custom_set(normal.tolist())
-        m.update()
-
-
 def workshop(root,body,wheels):
     """Poseable local-space parts in the .blend, after writing the game packet."""
     prefix=MODELS[model]+'  /  '
@@ -3440,7 +3366,6 @@ def build(i,low):
     col=body=collection('Body',root)
     shell()
     trim()
-    if model==4:raise_body(body)
     col=wheels=collection('Wheel master',root)
     wheel()
     data=struct.pack('<4s6f',b'STR1',hub,wr,wf,-axles[0],-axles[1],-tail)+packet(body)+packet(wheels)

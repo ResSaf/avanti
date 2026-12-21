@@ -152,7 +152,7 @@ The 40-second trailer uses all three cars, race cameras, a staged guardrail impa
 
 ## The Swedish stage
 
-Besides the Italian pass the game has a second world: Vännäs, a special stage of Rally Sweden, on snow. Pick Rally Sweden in the pause menu, or open the page with `?world=svezia`. The road's line and heights come from Simon Aunér's [rally simulator](https://github.com/simonauner/rally) (MIT), which follows OpenStreetMap and Lantmäteriet's laser-scanned terrain model. `tools/svezia.py` turns his stage file into `src/svezia-road.js`, and `tools/pace-svezia.mjs` records the pace car.
+Besides the Italian pass the game has a second world: Vännäs, a special stage of Rally Sweden, on snow. It is not on the menu at first: open the page once with `?world=svezia`, and from then on the pause menu offers Rally Sweden and the way back to Italy. The road's line and heights come from Simon Aunér's [rally simulator](https://github.com/simonauner/rally) (MIT), which follows OpenStreetMap and Lantmäteriet's laser-scanned terrain model. `tools/svezia.py` turns his stage file into `src/svezia-road.js`, and `tools/pace-svezia.mjs` records the pace car.
 
 Road data © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). Elevation: Markhöjdmodell © Lantmäteriet, CC BY 4.0. `src/svezia-road.js` is derived from OpenStreetMap and shared under ODbL 1.0.
 

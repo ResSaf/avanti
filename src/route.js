@@ -8,14 +8,11 @@ export const TAU=Math.PI*2
 export const WORLD=(()=>{
   try{
     const asked=new URLSearchParams(globalThis.location?.search||'').get('world')
-    // The Swedish stage is not on the menu until the page has once been opened with ?world=svezia.
-    if(asked==='svezia')globalThis.localStorage?.setItem('avanti.rally','1')
     const kept=asked||globalThis.AVANTI_WORLD||globalThis.localStorage?.getItem('avanti.world')
     return kept==='svezia'?'svezia':'italia'
   }catch{return 'italia'}
 })()
 export const SVEZIA=WORLD==='svezia'
-export const rallyKnown=()=>{try{return SVEZIA||globalThis.localStorage?.getItem('avanti.rally')==='1'}catch{return SVEZIA}}
 export const LENGTH=SVEZIA?svezia.stage*2:24000, STAGE=SVEZIA?svezia.stage:4000, CHUNK=80, PAVE=4.25, RAIL=4.68
 export const worldSections={
   svezia:[

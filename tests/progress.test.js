@@ -16,7 +16,7 @@ test('Every stage, car, tune and mode is either open from the start or unlocked 
   const rewards=achievements.flatMap(a=>a.unlocks.map(u=>u.join(':')))
   assert.equal(new Set(rewards).size,rewards.length,'no reward is given twice')
   assert.equal(new Set(achievements.map(a=>a.id)).size,achievements.length)
-  const all=[...allStages.map(s=>['stage',s.id]),...garage.map(i=>['car',i]),...garage.map(i=>['tune',i]),['mode','race'],['mode','tour']]
+  const all=[...allStages.map(s=>['stage',s.id]),...garage.map(i=>['car',i]),...garage.map(i=>['tune',i]),['mode','race'],['mode','tour'],['mode','rally']]
   for(const item of all){
     const open=p.has(...item),need=p.needs(...item)
     assert.notEqual(open,!!need,item.join(':')+' is open or names its achievement')
@@ -73,6 +73,11 @@ test('The road from the first stage to everything unlocked',()=>{
   assert.deepEqual(names(p.record(stage('s3',{time:140}))),['pace3'])
   for(const id of ['s4','s5'])p.record(stage(id,{time:140}))
   assert.deepEqual(names(p.record(stage('s6',{time:149.9}))),['pace6'])
+  // All ten stages of the pass open the way north.
+  assert(!p.has('mode','rally'))
+  assert.deepEqual(names(p.record(stage('lakes'))),[])
+  assert.deepEqual(names(p.record(stage('valley'))),['ten'])
+  assert(p.has('mode','rally'))
   // The Swedish stage: the rally car after its first half, its tune after the whole of it.
   assert(p.has('stage','v1')&&!p.has('stage','v2')&&!p.has('car',8))
   assert.deepEqual(names(p.record(stage('v1'))),['snow'])

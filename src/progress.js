@@ -28,6 +28,7 @@ export const achievements=[
   {id:'pace1',name:'Bronze time',text:'Set a bronze time on any stage.',unlocks:[['tune',2]]},
   {id:'pace3',name:'Three silvers',text:'Set a silver time or better on three stages.',unlocks:[['tune',0]]},
   {id:'pace6',name:'Nobody ahead',text:'Set a gold time on all six sprint stages. Gold beats the pace car.',unlocks:[['tune',1]]},
+  {id:'ten',name:'Every stage',text:'Finish all ten stages of Passo Sera. Then the road goes north.',unlocks:[['mode','rally']]},
   {id:'snow',name:'First snow',text:'Finish Håknäs, the first half of the Vännäs special stage.',unlocks:[['car',RALLY_CAR],['stage','v2']]},
   {id:'ridge',name:'Over the ridge',text:'Finish Granlundsberget.',unlocks:[['stage','vannas']]},
   {id:'vannas',name:'Rally Sweden',text:'Finish the whole Vännäs special stage in one go.',unlocks:[['tune',RALLY_CAR]]},
@@ -39,7 +40,7 @@ export function rewardName([kind,id]){
   if(kind==='stage')return stageById(id)?.name??'Stage'
   if(kind==='car')return lineup[id].name
   if(kind==='tune')return clubsport[id].name
-  return id==='race'?'Road race':'The whole road'
+  return id==='race'?'Road race':id==='rally'?'Rally Sweden':'The whole road'
 }
 // Medal times hang off the pace car's time for the stage: gold beats it,
 // silver is within a tenth of it and bronze within a fifth.
@@ -57,6 +58,7 @@ const tests={
   valley:p=>p.finished.includes('s4'),
   six:p=>sprints.every(id=>p.finished.includes(id)),
   double:p=>p.finished.some(id=>{const s=stageById(id);return s&&s.world==='italia'&&s.to-s.from===2}),
+  ten:p=>pass.every(id=>p.finished.includes(id)),
   snow:p=>p.finished.includes('v1'),
   ridge:p=>p.finished.includes('v2'),
   vannas:p=>p.finished.includes('vannas'),
@@ -74,6 +76,7 @@ const tests={
 // Every timed run: the stages and the whole road.
 const timed=[...allStages.map(s=>s.id),'tour']
 // The weather award asks for the Italian road only: a snow stage has one season.
+const pass=allStages.filter(s=>s.world==='italia').map(s=>s.id)
 const seasons=[...allStages.filter(s=>s.world==='italia').map(s=>s.id),'tour']
 const key='avanti-progress-1'
 const blank=()=>({done:[],finished:[],paced:[],silver:[],bronze:[],sectors:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})

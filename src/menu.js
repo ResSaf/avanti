@@ -7,7 +7,7 @@ import {apertures,focusLabels,cabinFocus} from './lens.js'
 import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-views.js'
 import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
-import {sections,LENGTH,STAGE,SVEZIA,rallyKnown,routeName,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
+import {sections,LENGTH,STAGE,SVEZIA,routeName,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours,garage} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
@@ -214,7 +214,7 @@ export class Menu {
         (s.racing||SVEZIA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':SVEZIA?'Special stages':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
-        (event||s.pair||!rallyKnown()?'':row('world',SVEZIA?'Back to Italy':'Rally Sweden','flag',SVEZIA?'Passo Sera':'Vännäs · snow'))+
+        (event||s.pair?'':SVEZIA?row('world','Back to Italy','flag','Passo Sera'):gate('mode','rally','Rally Sweden',row('world','Rally Sweden','flag','Vännäs · snow')))+
         row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
@@ -640,6 +640,7 @@ export class Menu {
     }
     if(name==='trialNow'){app.restart(0,'trial');return}
     if(name==='world'){
+      if(!SVEZIA&&!app.progress.has('mode','rally'))return
       // Each road is its own world: remember the choice and build the page again for it.
       try{localStorage.setItem('avanti.world',SVEZIA?'italia':'svezia')}catch{}
       const url=new URL(location.href)

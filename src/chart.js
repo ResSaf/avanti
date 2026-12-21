@@ -1,4 +1,4 @@
-import {CHUNK,roadPoint,groundPoint,creekWidth,creeks,bridges,tunnels,ranges} from './route.js'
+import {SVEZIA,CHUNK,roadPoint,groundPoint,creekWidth,creeks,bridges,tunnels,ranges} from './route.js'
 import {cuts} from './scatter.js'
 
 const {min,max,ceil,sign}=Math
@@ -40,7 +40,7 @@ export function cartography(index){
         contour(b,a,prev[i],relief)
       }
     }
-    if(!covered)throw Error('Missing waterline at '+d)
+    if(!covered&&!SVEZIA)throw Error('Missing waterline at '+d)
     if(ranges(d,creeks)){
       const p=roadPoint(d,(5.6+creekWidth(d))*.5)
       creek.push(p.x,p.z)

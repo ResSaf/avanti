@@ -9,11 +9,11 @@ import {signAt} from './sign-sites.js'
 import {erect,finishKit} from './placards.js'
 import {cuts} from './scatter.js'
 import {tunnelLampColors} from './tunnels-light.js'
-import {CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
+import {SVEZIA,CHUNK,LENGTH,STAGE,drift,RAIL,PAVE,sidePoint,groundPoint,roadPoint,bank,heading,curve,grade,tunnels,ranges,bridges,towns,noise,random,mix,smooth,clamp} from './route.js'
 
 const V=T.Vector3
-const zinc=[.302,.314,.322], black=[.071,.068,.064], concrete=[.507,.478,.421], dark=[.137,.148,.157]
-const shoulder=[.291,.253,.207]
+const zinc=[.302,.314,.322], black=[.071,.068,.064], concrete=SVEZIA?[.83,.85,.88]:[.507,.478,.421], dark=[.137,.148,.157]
+const shoulder=SVEZIA?[.8,.82,.86]:[.291,.253,.207]
 export class Batch {
   pos=[]; idx=[]; uv=[]; tone=[]
   vertex(p,u=0,v=0,t=null){

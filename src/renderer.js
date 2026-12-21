@@ -53,7 +53,8 @@ import {loadStella} from './stella.js'
 import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
-import {CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {SVEZIA,CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {absent} from './absent.js'
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -155,8 +156,8 @@ export class Renderer {
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
     const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
-      loadVillages(this.u,this.r,images),loadBridges(this.u,images),loadBasin(this.u),loadCockpit(this.u),
-      loadTunnels(this.u,images),loadFunivia(this.u),loadStella(this.u,images),loadForte(this.u,images),loadWings(this.u),loadPorto(this.u),loadIvy(this.u),loadSprigs(this.u,habitat),loadCascata(this.u),loadObservatory(this.u),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),loadCrinale(this.u),loadLampGlass(this.u),readRiva()
+      (SVEZIA?absent():loadVillages(this.u,this.r,images)),(SVEZIA?absent():loadBridges(this.u,images)),(SVEZIA?absent():loadBasin(this.u)),loadCockpit(this.u),
+      (SVEZIA?absent():loadTunnels(this.u,images)),(SVEZIA?absent():loadFunivia(this.u)),(SVEZIA?absent():loadStella(this.u,images)),(SVEZIA?absent():loadForte(this.u,images)),loadWings(this.u),(SVEZIA?absent():loadPorto(this.u)),(SVEZIA?absent():loadIvy(this.u)),loadSprigs(this.u,habitat),(SVEZIA?absent():loadCascata(this.u)),(SVEZIA?absent():loadObservatory(this.u)),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),(SVEZIA?absent():loadCrinale(this.u)),loadLampGlass(this.u),(SVEZIA?absent():readRiva())
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
@@ -187,7 +188,7 @@ export class Renderer {
     this.nature.density=this.view.density
     this.u.sight.value=this.view.sight
     this.landscape.configure(this.view)
-    this.riva=new Riva(habitat,this.u,coast)
+    this.riva=SVEZIA?absent():new Riva(habitat,this.u,coast)
     this.scene.add(this.riva.root,this.nature.root,ivy.root,sprigs.root,cascade.root,understory.root)
     this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
     this.sunCache=new SunCache()

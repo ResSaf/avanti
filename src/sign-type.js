@@ -34,7 +34,8 @@ const shapes={
 }
 
 export function roadType(c,text,x,y,height,width,colour,spacing=12){
-  const letters=Array.from(text,key=>shapes[key])
+  // Names outside the drawn alphabet lose their accents rather than the sign.
+  const letters=Array.from(String(text).normalize('NFD').replace(/[\u0300-\u036f]/g,''),key=>shapes[key]??shapes[key.toUpperCase()]??shapes[' ']??[40,''])
   const run=letters.reduce((sum,[w])=>sum+w+spacing,-spacing)
   const scale=Math.min(height/100,width/run)
   c.save()

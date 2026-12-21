@@ -2,7 +2,7 @@ import {Matrix4,Quaternion,Euler,Vector3 as V} from 'three'
 import {signPocket} from './sign-sites.js'
 import {cascadeClearing} from './falls-site.js'
 import {streamStone} from './creek.js'
-import {drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
+import {SVEZIA,drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
 
 import {cuts} from './verge-ground.js'
 import {underplant} from './underplant.js'
@@ -75,6 +75,8 @@ export function scatter(index){
     if(Math.abs(l)<24&&ranges(d,towns,7))return
     const p=ground(d,l,far?-.688:-.471)
     if(p.y<.28||l< -31||Math.abs(l)<10.4&&ranges(d,tunnels,14))return
+    // Spruce from verge to horizon on the winter stage.
+    if(SVEZIA)id=3
     const scale=h/[17.37,17.39,20.26,20.5,14.92][id]
     const girth=scale*u(.886,1.136)
     const b=u(.758,1.081)
@@ -180,7 +182,7 @@ export function scatter(index){
       if(sector===4&&rng()<.43)continue
       tree(d,l,id,u(13.1,23.36),u(.31,5.286),true)
     }
-    const density=sector===4?391:548
+    const density=SVEZIA?0:sector===4?391:548
     for(let j=0;j<density;j++){
       const d=u(start,end)
       if(ranges(d,tunnels,6)||ranges(d,bridges,27)||ranges(d,towns,5))continue

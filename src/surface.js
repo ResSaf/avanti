@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {highland} from './crinale.js'
 import {alpineSurface} from './alpine.js'
+import {SVEZIA,STAGE,LENGTH} from './route.js'
 import {streamFrag,ripple} from './creek-shaders.js'
 import {common} from './light.js'
 import {soilGLSL} from './soil-view.js'
@@ -105,7 +106,11 @@ void main(){
     vec4 rainTex=texture2D(weather,uv*vec2(.087,.071));
     vec3 pavement=vec3(.305,.3,.296)+(chipTex.b-.5)*.212;
     float mark=step(abs(lane-3.937),.057)+step(lane,.057)*step(abs(mod(d+5.,9.)-4.5),1.71);
+    #ifdef SVEZIA
+    pavement=vec3(.74,.77,.81)+(chipTex.b-.5)*.1;
+    #else
     pavement+=vec3(.349,.332,.312)*mark;
+    #endif
     pavement*=1.-rainTex.g*.378*damp;
     pavement*=bounce*.974+keyLight*.379*surfaceLight(P,norm);
     float lamp=exp(-abs(dot(P.xz-playerPos.xz,playerDir.xz)+2.22)*1.46);
@@ -143,6 +148,13 @@ void main(){
   base+=large*.159+fine*.285;
   base*=1.-.091*wear-.19*moisture-.16*puddle;
   base-=top.a*.131;
+  #ifdef SVEZIA
+  // Ploughed and packed: pale where it is untouched, greyer and glazed in the two wheel tracks.
+  float track=exp(-sq((lane-1.05)/.34));
+  base=mix(vec3(.80,.83,.87),vec3(.63,.67,.73),track*.62+.2*wear)+grain*.115-top.a*.05;
+  base=mix(base,vec3(.86,.88,.91)+fine*.08,shoulder);
+  rough=sat(.71-.2*track);
+  #endif
   // Worn thermoplastic paint with antialiased edges and intermittent centre line.
   float fw=max(.002,fwidth(coord.x));
   float broken=1.-smoothstep(1.692,1.72+fwidth(d),abs(mod(d+5.,9.)-4.5));
@@ -151,6 +163,9 @@ void main(){
   float stripe=1.-smoothstep(.05-fw*.45,.062+fw*.57,x);
   float lines=max(edge,stripe*broken);
   lines*=smoothstep(-.44,-.16,fine+.41*large-top.a*.57);
+  #ifdef SVEZIA
+  lines=0.;
+  #endif
   base=mix(base,vec3(.812,.79,.719)+grain*.29,lines*.83);
   // Depth and footprint of the deck combs are tied to the same bay
   // survey used for axle impulses and the two close-spaced audio taps.
@@ -158,14 +173,14 @@ void main(){
   if(timedRun>.5){
     // Timing transponders read the centre of each stripe. Scrub away a
     // little of the temporary chalk on the same wheel tracks as the road.
-    float split=abs(d-round(d/4000.)*4000.);
+    float split=abs(d-round(d/${STAGE}.)*${STAGE}.);
     float border=1.-smoothstep(3.783-fw,3.8+fw,x);
     float cover=border*smoothstep(-.493,-.172,fine+.41*large-top.a*.57)*(1.-wear*.235);
-    if(d>23995.&&d<24005.){
+    if(d>${LENGTH-5}.&&d<${LENGTH+5}.){
       // A three-rank chequer, filtered analytically down to the horizon.
       float linesAA=max(fw,spanAA);
       float sx=sin((coord.x+.1725)*9.106065);
-      float sy=cos((d-24000.)*9.106065);
+      float sy=cos((d-${LENGTH}.)*9.106065);
       float aa=clamp(linesAA*6.28,.026,.99);
       float blocks=.5+.5*clamp(sx/aa,-1.,1.)*clamp(sy/aa,-1.,1.)*(1.-smoothstep(.072,.325,linesAA));
       vec3 flag=mix(vec3(.066,.065,.071),vec3(.895,.882,.804),blocks);
@@ -523,7 +538,7 @@ void main(){
   gl_FragColor=vec4(aerial(c,P),1.);
 }`
 export function surfaceMaterials(u){
-  const mat=(code)=>new T.ShaderMaterial({defines:code===hardFrag?{RAIL:1}:code===streamFrag?{BROOK:1}:{},vertexShader:worldVertex,fragmentShader:common+varying+code,uniforms:u,side:code===signFrag?T.FrontSide:T.DoubleSide})
+  const mat=(code)=>new T.ShaderMaterial({defines:{...(SVEZIA?{SVEZIA:1}:{}),...(code===hardFrag?{RAIL:1}:code===streamFrag?{BROOK:1}:{})},vertexShader:worldVertex,fragmentShader:common+varying+code,uniforms:u,side:code===signFrag?T.FrontSide:T.DoubleSide})
   // Set just the relief depth before the opaque rocks. Shade the bank
   // after rocks, bridge arches and vegetation have hidden the buried soil.
   // This pass is limited to complete, non-dissolving rows around the car.

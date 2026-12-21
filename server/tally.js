@@ -3,7 +3,7 @@ import {json,body,prepare,foreign} from './player.js'
 // Anonymous counters: how many times a thing happened on a day. No
 // player, address or device is stored, so nothing here can be traced to
 // a person, and unique visitors cannot be counted.
-export const events=['visit','app','touch','drive','trial','race','finish','radio','car0','car1','car2','car6','car7']
+export const events=['visit','app','touch','drive','trial','race','finish','radio','car0','car1','car2','car6','car7','car8']
 const DAYS=90
 const day=now=>new Date(now).toISOString().slice(0,10)
 // Compare without stopping at the first wrong character.

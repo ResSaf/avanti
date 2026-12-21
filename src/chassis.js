@@ -1,7 +1,7 @@
 import {lineup} from './motor.js'
 import {resetRide,sampleRide} from './ride.js'
 import {stepAero,stepBrakes} from './thermals.js'
-import {bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH} from './route.js'
+import {SVEZIA,bank,clamp,curve,grade,heading,mix,smooth,tunnelShade,LENGTH} from './route.js'
 
 const {abs,atan,atan2,cos,exp,max,min,sign,sin,sqrt,tanh}=Math
 export const damp=(a,b,g,t)=>mix(a,b,1-exp(-g*t))
@@ -31,6 +31,10 @@ setup[6]={wb:2.95,radius:.358,front:.492,height:.398,inertia:1.93,drive:.44,
 setup[7]={wb:3.02,radius:.402,front:.495,height:.512,inertia:2.08,drive:.45,
   nose:2.37,tail:2.6,redline:7850,gears:[252],
   corner:9.8,aero:.00008,delivery:.03,spring:.9,brakes:.598,lock:.455,boost:1,launch:.8}
+// The Strale Rally: shorter gears, softer springs, a quick rack and little aero.
+setup[8]={wb:2.49,radius:.334,front:.47,height:.548,inertia:1.38,drive:0,
+  nose:2.215,tail:2.208,redline:8200,gears:[62,98,138,182,228],
+  corner:10.1,aero:.00006,delivery:.07,spring:.8,brakes:.66,lock:.6,boost:1}
 
 export function setRatio(s,snap){
   const cfg=setup[s.carId]
@@ -216,7 +220,8 @@ export function stepChassis(s,input,dt){
   s.normalG=damp(s.normalG,vertical,8,dt)
   s.lamps=tunnelShade(s.d)
   const wet=s.wetness*(1-.54*s.lamps)
-  const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)
+  // Studded tyres on packed snow hold a little over half of what dry asphalt gives; a rally car's studs more.
+  const coefficient=car.grip*(1.274-.221*wet)*(pilot?1.065:1)*(SVEZIA?(car.snow??.6):1)
   stepAero(s,dt)
   const wingDown=s.ride.wingDownN/car.weight
   const g=GRAVITY*(s.normalG+cfg.aero*speed*speed)+wingDown

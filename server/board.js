@@ -3,12 +3,14 @@ import {json,digest,body,prepare,foreign,cleanCode,codePattern} from './player.j
 // Leaderboards. A time is never taken on trust: the player sends the
 // recorded drive, and the time on the board is the one read from it after
 // the drive has been checked from the first sample to the last.
-const LENGTH=24000,STAGE=4000
+// Two roads: the Italian pass and the Vännäs special stage. Mirrors src/route.js.
+const roads={italia:{LENGTH:24000,STAGE:4000},svezia:{LENGTH:10400,STAGE:5200}}
 const MAGIC=0x31524153,HEADER=16,SIZE=16,CAP=32768
 // Stage id to [first, last] sector line. Mirrors src/stages.js.
 export const stages={
   tour:[0,6],s1:[0,1],s2:[1,2],s3:[2,3],s4:[3,4],s5:[4,5],s6:[5,6],
-  lakes:[0,2],valley:[2,4],coast:[4,6],climb:[0,4]
+  lakes:[0,2],valley:[2,4],coast:[4,6],climb:[0,4],
+  v1:[0,1,'svezia'],v2:[1,2,'svezia'],vannas:[0,2,'svezia']
 }
 const stageCode=id=>id==='tour'?0:stages[id][0]<<4|stages[id][1]
 // No car in the game exceeds 335 km/h. Anything faster between two
@@ -29,6 +31,7 @@ export function driveTime(u,id,car){
   if(!u||u.length<HEADER+2*SIZE||!(id in stages))return 0
   const v=new DataView(u.buffer,u.byteOffset,u.byteLength)
   const n=v.getUint32(4,true)
+  const {LENGTH,STAGE}=roads[stages[id][2]||'italia']
   if(v.getUint32(0,true)!==MAGIC||n<2||n>CAP||n*SIZE+HEADER!==u.length||v.getUint16(12,true)!==LENGTH)return 0
   if(v.getUint8(14)!==car||v.getUint8(15)!==stageCode(id)||hash(u)!==v.getUint32(8,true))return 0
   const [a,b]=stages[id],from=a*STAGE,to=b*STAGE
@@ -92,7 +95,7 @@ async function route(req,env,now){
   }
   if(msg.op==='board')return json(await table(db,msg.stage,player))
   if(msg.op==='submit'){
-    if(!player||![0,1,2,6,7].includes(msg.car)||![0,1].includes(msg.tune))return json({error:'request'},400)
+    if(!player||![0,1,2,6,7,8].includes(msg.car)||![0,1].includes(msg.tune))return json({error:'request'},400)
     const time=driveTime(unpack(msg.ghost),msg.stage,msg.car)
     if(!time)return json({error:'drive'},422)
     // Keep one run per player and stage, and only ever the faster one.

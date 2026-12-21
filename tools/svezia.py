@@ -25,7 +25,22 @@ def table(pts):
     for i in range(1, len(out)):                      # unwrap
         while out[i][1] - out[i - 1][1] > math.pi: out[i][1] -= 2 * math.pi
         while out[i][1] - out[i - 1][1] < -math.pi: out[i][1] += 2 * math.pi
-    return out
+    # Ease the map's junction corners: resample every 4 m and spread each turn over about 24 m, so the
+    # tightest corner opens from a 10 m radius to one a car can be driven round between snowbanks.
+    step, even = 4.0, []
+    k = 0
+    for j in range(int(out[-1][0] // step) + 1):
+        d = j * step
+        while k < len(out) - 2 and out[k + 1][0] < d: k += 1
+        a, b = out[k], out[k + 1]
+        f = (d - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 0
+        even.append([d, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f])
+    weights = [1, 2, 3, 4, 3, 2, 1]
+    eased = []
+    for j in range(len(even)):
+        total = sum(w * even[min(len(even) - 1, max(0, j + o - 3))][1] for o, w in enumerate(weights))
+        eased.append([even[j][0], total / sum(weights), even[j][2]])
+    return eased
 
 heading, height, names = [[-1700, 0.0]], [], []
 turn = lift = 0.0

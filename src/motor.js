@@ -24,8 +24,12 @@ lineup[6]={name:'Corrente', year:'2026', type:'Dual-motor electric', power:449, 
 // The Vetta: the same electric drivetrain in a tall coupe on larger wheels.
 lineup[7]={name:'Vetta', year:'2026', type:'Dual-motor electric · tall coupé', power:442, weight:2530, speed:230, grip:1, edge:.998, tint:6,
   kin:0, electric:true, seat:.27, tuned:{name:'Vetta Performance', type:'Dual-motor electric · Performance', power:804, speed:255, grip:1.05}}
+// The Strale Rally: the Strale stripped and widened over the rear wheels, on studded tyres, with
+// long-range lamps. Still rear-wheel drive.
+lineup[8]={name:'Strale Rally', year:'1983', type:'Turbocharged V6 · rally', power:325, weight:980, speed:228, grip:1.02, edge:1.03, tint:4,
+  kin:2, snow:.74, design:[4,0,1]}
 // Player cars in garage order.
-export const garage=[0,1,2,6,7]
+export const garage=[0,1,2,6,7,8]
 export const kinOf=id=>lineup[id]?.kin??id%3
 // The earned Clubsport tune of each car: lighter, a little more power and
 // more grip, on the same body, gearing and top speed. A car can instead

@@ -7,7 +7,7 @@ import {apertures,focusLabels,cabinFocus} from './lens.js'
 import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-views.js'
 import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
-import {sections,LENGTH,STAGE,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
+import {sections,LENGTH,STAGE,SVEZIA,routeName,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours,garage} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
@@ -211,9 +211,10 @@ export class Menu {
     let body='',footer=normalHints
     if(this.page==='pause'){
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
-        (s.racing?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':'Time trial','timer')
+        (s.racing||SVEZIA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':SVEZIA?'Special stages':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
+        (event||s.pair?'':row('world',SVEZIA?'Back to Italy':'Rally Sweden','flag',SVEZIA?'Passo Sera':'Vännäs · snow'))+
         row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
@@ -284,14 +285,14 @@ export class Menu {
       footer=hints(['decrease','Prev','←'],['increase','Next','→'],['front','Rotate','C'],['back','Done','Esc'])
     }
     if(this.page==='route'){
-      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div><canvas id="routeMap" width="932" height="224"></canvas>'+bookmark+
-       (event?'':row('lookouts','Scenic starts','view',icon('arrow',15)))+
-       sections.map((v,i)=>row('sector-'+i,v.name,'#0'+(i+1),km(i*4))).join('')+
+      body='<div class="stack"><div class="kicker">'+routeName+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><canvas id="routeMap" width="932" height="224"></canvas>'+bookmark+
+       (event||SVEZIA?'':row('lookouts','Scenic starts','view',icon('arrow',15)))+
+       sections.map((v,i)=>row('sector-'+i,v.name,'#0'+(i+1),km(i*STAGE/1000))).join('')+
        '<p class="detail">'+(event?'Finish or leave the event to start from a different section.':'Choose a section to start a new drive there.')+'</p></div>'
       footer=backHint
     }
     if(this.page==='lookouts'){
-      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div>'+
+      body='<div class="stack"><div class="kicker">'+routeName+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div>'+
         lookouts.map(({d,name},i)=>row('site-'+i,name,'#'+String(i+1).padStart(2,'0'),km(d/1000))).join('')+'</div>'
       footer=backHint
     }
@@ -308,9 +309,9 @@ export class Menu {
       this.app.trial.stage=null
       const medal=id=>{const m=progress.medal(id);return m?'<i class="medal m'+m+'" title="'+medalNames[m]+'"></i>':''}
       const bronze=stage=>{const t=medalTime(this.app.trial.paceFor(stage),1);return progress.medal(stage.id)||!t?'':'<span class="aim">Bronze '+timeStr(t)+'</span> &nbsp; '}
-      body='<div class="stack">'+row('board','Leaderboards','chequers',icon('arrow',15))+'<div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Bronze is within a fifth of the pace car’s time, silver within a tenth, and gold beats it.</div><br>'+
+      body='<div class="stack">'+row('board','Leaderboards','chequers',icon('arrow',15))+'<div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Bronze is within a fifth of the pace car’s time, silver within a tenth, and gold beats it.</div>'+(SVEZIA?'<div class="detail">Vännäs is a special stage of Rally Sweden. Road © OpenStreetMap contributors, ODbL. Heights: Markhöjdmodell © Lantmäteriet, CC BY 4.0. Stage survey by Simon Aunér.</div>':'')+'<br>'+
         stages.map((stage,i)=>gate('stage',stage.id,stage.name,row('stage-'+stage.id,stage.name,'#'+String(i+1).padStart(2,'0'),bronze(stage)+medal(stage.id)+km(stageLength(stage)/1000)+' &nbsp; '+time(book.best(stage))))).join('')+
-        gate('mode','tour','The whole road',row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best)))+
+        (SVEZIA?'':gate('mode','tour','The whole road',row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best))))+
         row('back','Back','left')+'</div>'
       footer=backHint
     }
@@ -343,7 +344,7 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='race'){
-      body='<div class="stack"><div class="kicker">Passo Sera &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
+      body='<div class="stack"><div class="kicker">'+routeName+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
         '<div class="detail">Start on throttle. The first car across the line wins. Watch for wet braking zones and slower cars in the tunnels.</div>'+
         raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
       footer=backHint
@@ -610,7 +611,7 @@ export class Menu {
     if(name==='factory'||name==='repaint'||name.startsWith('order-')){
       const id=s.carId
       if(name==='factory'){
-        p.designs[id]=designFor()
+        p.designs[id]=designFor(null,lineup[id].design)
         p.paints[id]=lineup[id].tint
       }else if(name==='repaint'){
         p.paints[id]=(p.paints[id]+step+colours.length)%colours.length
@@ -638,6 +639,14 @@ export class Menu {
       this.choice=Number(name.slice(7));this.go('travel');return
     }
     if(name==='trialNow'){app.restart(0,'trial');return}
+    if(name==='world'){
+      // Each road is its own world: remember the choice and build the page again for it.
+      try{localStorage.setItem('avanti.world',SVEZIA?'italia':'svezia')}catch{}
+      const url=new URL(location.href)
+      url.searchParams.delete('world')
+      location.replace(url)
+      return
+    }
     if(name==='tour'){this.go('trial');return}
     if(name.startsWith('stage-')){
       const stage=stageById(name.slice(6))

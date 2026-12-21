@@ -1,17 +1,25 @@
-import {STAGE,sections,finishName} from './route.js'
+import {STAGE,WORLD,sections,worldSections,finishName} from './route.js'
 
 // Timed stages on the one road. Every stage starts and ends on a sector
 // line, so sector splits, signs and the map agree with the stage clock.
 // `from` and `to` count sectors: 0 is the lake, 6 is the lighthouse.
-const sprint=i=>({id:'s'+(i+1),name:sections[i].name,note:sections[i].label,from:i,to:i+1})
-export const stages=[
-  ...sections.map((_,i)=>sprint(i)),
-  {id:'lakes',name:'Lake to the villages',note:'Two sectors',from:0,to:2},
-  {id:'valley',name:'Villages to the pass',note:'Two sectors',from:2,to:4},
-  {id:'coast',name:'Pass to the lighthouse',note:'Two sectors',from:4,to:6},
-  {id:'climb',name:'The long climb',note:'Four sectors',from:0,to:4}
+const sprint=(v,i)=>({id:'s'+(i+1),name:v.name,note:v.label,from:i,to:i+1,world:'italia'})
+const italia=[
+  ...worldSections.italia.map(sprint),
+  {id:'lakes',name:'Lake to the villages',note:'Two sectors',from:0,to:2,world:'italia'},
+  {id:'valley',name:'Villages to the pass',note:'Two sectors',from:2,to:4,world:'italia'},
+  {id:'coast',name:'Pass to the lighthouse',note:'Two sectors',from:4,to:6,world:'italia'},
+  {id:'climb',name:'The long climb',note:'Four sectors',from:0,to:4,world:'italia'}
 ]
-const byId=new Map(stages.map(stage=>[stage.id,stage]))
+// Vännäs, a special stage of Rally Sweden, in its two halves and in one go.
+const svezia=[
+  ...worldSections.svezia.map((v,i)=>({id:'v'+(i+1),name:v.name,note:v.label,from:i,to:i+1,world:'svezia'})),
+  {id:'vannas',name:'Vännäs',note:'The whole special stage',from:0,to:2,world:'svezia'}
+]
+// Every stage has a record to keep. Only the ones of the world on screen can be driven.
+export const allStages=[...italia,...svezia]
+export const stages=allStages.filter(stage=>stage.world===WORLD)
+const byId=new Map(allStages.map(stage=>[stage.id,stage]))
 export const stageById=id=>byId.get(id)||null
 export const stageStart=stage=>stage.from*STAGE
 export const stageGoal=stage=>stage.to*STAGE
@@ -31,7 +39,7 @@ export class StageBook{
     if(offline)return
     try{
       const data=JSON.parse(localStorage.getItem(key))
-      if(data&&typeof data==='object')for(const {id} of stages)if(clean(data[id]))this.times[id]=data[id]
+      if(data&&typeof data==='object')for(const {id} of allStages)if(clean(data[id]))this.times[id]=data[id]
     }catch{ /* Timing still works when storage is disabled. */ }
   }
   best(stage){return stage&&this.times[stage.id]||0}
@@ -39,7 +47,7 @@ export class StageBook{
   merge(times){
     if(!times||typeof times!=='object')return
     let changed=false
-    for(const {id} of stages)if(clean(times[id])&&(!this.times[id]||times[id]<this.times[id])){this.times[id]=times[id];changed=true}
+    for(const {id} of allStages)if(clean(times[id])&&(!this.times[id]||times[id]<this.times[id])){this.times[id]=times[id];changed=true}
     if(changed&&!this.offline)try{localStorage.setItem(key,JSON.stringify(this.times))}catch{}
   }
   // True when this time is a new personal best for the stage.

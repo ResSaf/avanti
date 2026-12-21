@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Progress,achievements,rewardName,START_CAR,medalFor,medalTime} from '../src/progress.js'
-import {stages,stageById} from '../src/stages.js'
+import {stages,allStages,stageById} from '../src/stages.js'
 import {lineup,clubsport,garage} from '../src/motor.js'
 import {Drive} from '../src/drive.js'
 
@@ -16,7 +16,7 @@ test('Every stage, car, tune and mode is either open from the start or unlocked 
   const rewards=achievements.flatMap(a=>a.unlocks.map(u=>u.join(':')))
   assert.equal(new Set(rewards).size,rewards.length,'no reward is given twice')
   assert.equal(new Set(achievements.map(a=>a.id)).size,achievements.length)
-  const all=[...stages.map(s=>['stage',s.id]),...garage.map(i=>['car',i]),...garage.map(i=>['tune',i]),['mode','race'],['mode','tour']]
+  const all=[...allStages.map(s=>['stage',s.id]),...garage.map(i=>['car',i]),...garage.map(i=>['tune',i]),['mode','race'],['mode','tour']]
   for(const item of all){
     const open=p.has(...item),need=p.needs(...item)
     assert.notEqual(open,!!need,item.join(':')+' is open or names its achievement')
@@ -73,6 +73,13 @@ test('The road from the first stage to everything unlocked',()=>{
   assert.deepEqual(names(p.record(stage('s3',{time:140}))),['pace3'])
   for(const id of ['s4','s5'])p.record(stage(id,{time:140}))
   assert.deepEqual(names(p.record(stage('s6',{time:149.9}))),['pace6'])
+  // The Swedish stage: the rally car after its first half, its tune after the whole of it.
+  assert(p.has('stage','v1')&&!p.has('stage','v2')&&!p.has('car',8))
+  assert.deepEqual(names(p.record(stage('v1'))),['snow'])
+  assert(p.has('car',8)&&p.has('stage','v2')&&!p.has('stage','vannas'))
+  assert.deepEqual(names(p.record(stage('v2'))),['ridge'])
+  assert.deepEqual(names(p.record(stage('vannas'))),['vannas'])
+  assert(p.has('tune',8))
   assert.equal(p.count,achievements.length-1)
   // All weathers: every stage and the whole road, in each of the four settings.
   for(let w=0;w<4;w++){
@@ -80,7 +87,7 @@ test('The road from the first stage to everything unlocked',()=>{
     assert.deepEqual(names(p.record({kind:'tour',time:900,peak:200,weather:w})),w===3?['weather']:[])
   }
   assert.equal(p.count,achievements.length)
-  assert(stages.every(s=>p.has('stage',s.id)))
+  assert(allStages.every(s=>p.has('stage',s.id)))
   assert(garage.every(i=>p.has('car',i)&&p.has('tune',i)))
   // Everything survives a reload.
   const again=new Progress()

@@ -1,4 +1,4 @@
-import {LENGTH,STAGE,clamp,mix} from './route.js'
+import {LENGTH,STAGE,SVEZIA,clamp,mix} from './route.js'
 import {stageCode,stageStart} from './stages.js'
 import {binary} from './asset.js'
 import {lineup} from './motor.js'
@@ -7,7 +7,7 @@ import {lineup} from './motor.js'
 // 150 KiB before base64 encoding. Long runs compact in place, keeping a hard
 // cap even when someone leaves their car parked with the timer running.
 const MAGIC=0x31524153,HEADER=16,SIZE=16,CAP=32768,STEP=1/12
-const storageKey='strada-passo-sera-ghost-1'
+const storageKey=SVEZIA?'avanti-vannas-ghost-1':'strada-passo-sera-ghost-1'
 function hash(view){
   const u=new Uint8Array(view.buffer,view.byteOffset,view.byteLength)
   let h=0x811c9dc5
@@ -174,7 +174,7 @@ export function launchCost(line,d){
 export class Trial{
   async prepare(expected,offline=false){
     try{
-      const data=await binary('./models/pace.bin')
+      const data=await binary(SVEZIA?'./models/pace-svezia.bin':'./models/pace.bin')
       if(data.ok)this.pace=new GhostLine(new Uint8Array(await data.arrayBuffer()))
     }catch{ /* Timing is still available without a rival. */ }
     if(!expected||offline)return

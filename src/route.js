@@ -14,11 +14,12 @@ export const WORLD=(()=>{
 })()
 export const SVEZIA=WORLD==='svezia'
 export const LENGTH=SVEZIA?svezia.stage*2:24000, STAGE=SVEZIA?svezia.stage:4000, CHUNK=80, PAVE=4.25, RAIL=4.68
-const italy={}
-export const sections=SVEZIA?[
-  {name:svezia.names[0],label:'Snow forest',start:0},
-  {name:svezia.names[1],label:'Over the ridge',start:svezia.stage}
-]:[
+export const worldSections={
+  svezia:[
+    {name:svezia.names[0],label:'Snow forest',start:0},
+    {name:svezia.names[1],label:'Over the ridge',start:svezia.stage}
+  ],
+  italia:[
   {name:'Lago di Sera',label:'Lakeside',start:0},
   {name:'Bosco Verde',label:'Old forest',start:4000},
   {name:'San Luca',label:'The villages',start:8000},
@@ -26,6 +27,9 @@ export const sections=SVEZIA?[
   {name:'Passo delle Aquile',label:'Mountain pass',start:16000},
   {name:'Costa d’Oro',label:'Sunset coast',start:20000}
 ]
+}
+export const sections=worldSections[WORLD]
+export const routeName=SVEZIA?'Vännäs':'Passo Sera'
 export const finishName=SVEZIA?'Kallhöge':'Punta Stella'
 export const tunnels=SVEZIA?[]:[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
 export const bridges=SVEZIA?[]:[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]

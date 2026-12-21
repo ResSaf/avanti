@@ -1,5 +1,5 @@
 import {lineup,clubsport} from './motor.js'
-import {stages,stageById} from './stages.js'
+import {allStages,stageById} from './stages.js'
 import {weatherNames} from './climate.js'
 
 // Achievements and what they unlock. Free drive on the whole road is open
@@ -9,7 +9,8 @@ import {weatherNames} from './climate.js'
 export const START_CAR=2
 // Three cars are in the garage from the first day: the Strale, the electric
 // Corrente and the tall electric Vetta.
-const open=[['car',START_CAR],['car',6],['car',7],['stage','s1'],['stage','s2']]
+const open=[['car',START_CAR],['car',6],['car',7],['stage','s1'],['stage','s2'],['stage','v1']]
+export const RALLY_CAR=8
 const sprints=['s1','s2','s3','s4','s5','s6']
 export const achievements=[
   {id:'first',name:'First run',text:'Finish any stage.',unlocks:[['stage','s3']]},
@@ -27,6 +28,9 @@ export const achievements=[
   {id:'pace1',name:'Bronze time',text:'Set a bronze time on any stage.',unlocks:[['tune',2]]},
   {id:'pace3',name:'Three silvers',text:'Set a silver time or better on three stages.',unlocks:[['tune',0]]},
   {id:'pace6',name:'Nobody ahead',text:'Set a gold time on all six sprint stages. Gold beats the pace car.',unlocks:[['tune',1]]},
+  {id:'snow',name:'First snow',text:'Finish Håknäs, the first half of the Vännäs special stage.',unlocks:[['car',RALLY_CAR],['stage','v2']]},
+  {id:'ridge',name:'Over the ridge',text:'Finish Granlundsberget.',unlocks:[['stage','vannas']]},
+  {id:'vannas',name:'Rally Sweden',text:'Finish the whole Vännäs special stage in one go.',unlocks:[['tune',RALLY_CAR]]},
   {id:'speed',name:'Two fifty',text:'Reach 250 km/h in a timed run.',unlocks:[]},
   {id:'weather',name:'All weathers',text:'Finish every stage and the whole road in each of the four weather settings.',unlocks:[]}
 ]
@@ -52,7 +56,10 @@ const tests={
   villages:p=>p.finished.includes('s3'),
   valley:p=>p.finished.includes('s4'),
   six:p=>sprints.every(id=>p.finished.includes(id)),
-  double:p=>p.finished.some(id=>{const s=stageById(id);return s&&s.to-s.from===2}),
+  double:p=>p.finished.some(id=>{const s=stageById(id);return s&&s.world==='italia'&&s.to-s.from===2}),
+  snow:p=>p.finished.includes('v1'),
+  ridge:p=>p.finished.includes('v2'),
+  vannas:p=>p.finished.includes('vannas'),
   climb:p=>p.finished.includes('climb'),
   tour:p=>p.tour,
   tourist:p=>p.tourist||p.sectors.length>=6,
@@ -62,10 +69,12 @@ const tests={
   pace3:p=>silvers(p)>=3,
   pace6:p=>sprints.every(id=>p.paced.includes(id)),
   speed:p=>p.peak>=250,
-  weather:p=>timed.every(id=>weatherNames.every((_,w)=>p.weather[id]?.includes(w)))
+  weather:p=>seasons.every(id=>weatherNames.every((_,w)=>p.weather[id]?.includes(w)))
 }
 // Every timed run: the stages and the whole road.
-const timed=[...stages.map(s=>s.id),'tour']
+const timed=[...allStages.map(s=>s.id),'tour']
+// The weather award asks for the Italian road only: a snow stage has one season.
+const seasons=[...allStages.filter(s=>s.world==='italia').map(s=>s.id),'tour']
 const key='avanti-progress-1'
 const blank=()=>({done:[],finished:[],paced:[],silver:[],bronze:[],sectors:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})
 const idList=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&valid(id)))]:[]

@@ -17,7 +17,7 @@ import {climate} from './climate.js'
 import {Renderer} from './renderer.js'
 import {Drive,TICK} from './drive.js'
 import {lineup,colours,paint} from './motor.js'
-import {clamp,tunnelShade,sections,STAGE} from './route.js'
+import {clamp,tunnelShade,sections,STAGE,SVEZIA,WORLD,routeName} from './route.js'
 import {Input} from './input.js'
 import {Keymap} from './keymap.js'
 import {HUD} from './hud.js'
@@ -38,7 +38,7 @@ function settings(){
   const p={
     sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
     steering:tiltFirst()?2:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
-    muted:false,track:0,source:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor()),tunes:lineup.map(()=>false)
+    muted:false,track:0,source:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(car=>designFor(null,car.design)),tunes:lineup.map(()=>false)
   }
   if(staging)return p
   let data
@@ -54,7 +54,7 @@ function settings(){
     }
   }
   p.paints=p.paints.map((col,i)=>normalizedPaint(colours,col,data.paints?.[i]))
-  p.designs=lineup.map((_,i)=>designFor(data.designs?.[i]))
+  p.designs=lineup.map((car,i)=>designFor(data.designs?.[i],car.design))
   p.tunes=lineup.map((_,i)=>data.tunes?.[i]===true)
   if(!lineup[p.car])p.car=0
   return p
@@ -294,7 +294,9 @@ export class Strada {
     s.manual=p.gearbox===1
     if(!s.manual)s.request=0
     if(!s.competing)s.difficulty=p.difficulty
-    s.trafficEnabled=p.traffic&&!s.racing&&!s.competing&&!s.pair
+    // A special stage is closed to traffic.
+    if(SVEZIA&&globalThis.document)document.title='Avanti! · '+routeName
+    s.trafficEnabled=p.traffic&&!SVEZIA&&!s.racing&&!s.competing&&!s.pair
     s.updateTraffic(0)
     this.trial.show(s,p.rival)
     this.audio.apply()
@@ -318,7 +320,7 @@ export class Strada {
     const orbit=this.menu.orbit
     const button=this.menu.root.querySelector('[data-action="download"]')
     const label=button?.innerHTML
-    const name=sections[Math.min(5,s.sector)].name
+    const name=sections[Math.min(sections.length-1,s.sector)].name
     const pixels=matchMedia('(pointer:coarse)').matches?2073600:3686400
     this.saving=true
     if(button){button.disabled=true;button.textContent='Exposing…'}

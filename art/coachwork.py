@@ -36,9 +36,9 @@ bpy.context.preferences.filepaths.save_version = 0
 scene.unit_settings.system='METRIC'
 scene.name='Verona · Coachworks'
 
-MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente','Vetta')
-LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white','Slate blue')
-FILES = (0,1,2,6,7)  # 3 to 5 are the local traffic bodies from viaggio.py
+MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente','Vetta','Strale Rally')
+LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white','Slate blue','Rally white')
+FILES = (0,1,2,6,7,8)  # 3 to 5 are the local traffic bodies from viaggio.py
 material_cache = {}
 # Fixed shader slot order shared with motor.js and calipers.js.
 MATS = [
@@ -69,7 +69,7 @@ def make_materials(i):
     mats=[]
     for mid,(name,rgb,metal,rough) in enumerate(MATS):
         if mid==PAINT:
-            rgb=(rgb,(.49,.045,.009),(.075,.2,.17),(.62,.66,.68),(.16,.23,.31))[i]
+            rgb=(rgb,(.49,.045,.009),(.075,.2,.17),(.62,.66,.68),(.16,.23,.31),(.84,.84,.8))[i]
             name=LACQUER[i]+' · '+MODELS[i]
         key=f'{mid:02d} · {name}'
         if key in material_cache:
@@ -296,7 +296,8 @@ def chassis(i):
     coachSurface=None
     # The Vetta shares the Corrente's conventions on its own taller lines.
     model=i
-    car=i=3 if i==4 else i
+    # The Strale Rally is the Strale on a wider rear track, dressed for a special stage.
+    car=i=3 if i==4 else 2 if i==5 else i
     # The Corrente is an electric four-door grand tourer of the same house.
     # It inherits the Corsa's coachbuilding conventions on a longer chassis.
     kin=(0,1,2,0)[i]
@@ -308,6 +309,7 @@ def chassis(i):
     tail,nose=(-2.274,-2.36,-2.208,-2.543)[i],(2.24,2.305,2.215,2.357)[i]
     if model==4:tail,nose=-2.6,2.37
     track=(.993,1.036,.955,.998)[i]
+    if model==5:track=.992
     hub=track-(.151 if i!=2 else .132)
     deckbase=(.147,.13,.164,.15)[i]
     if model==4:deckbase=.21
@@ -387,8 +389,13 @@ def profiles(i):
             [(tail,.077),(-1.65,.105),(-1.02,.117),(-.55,.091),(.34,.1),(1.28,.096),(1.79,.119),(2.09,.088),(nose,.064)],
             [(tail,.135),(-1.42,.175),(-.68,.125),(.24,.09),(.85,.115),(1.42,.15),(2,.183),(nose,.156)],
         )
+    if model==5:
+        # Boxed rear quarters stand well out over the driven wheels, and the front wings follow a little.
+        plan=[(tail,.962),(-2.091,.992),(-1.8,1.018),(-1.39,1.03),(-.942,1.006),(-.69,.94),(.31,.892),(.88,.94),(1.22,.958),(1.63,.948),(2.008,.9),(nose,.812)]
+    else:
+        plan=[(tail,.894),(-2.091,.91),(-1.8,.922),(-1.39,.938),(-.942,.919),(-.69,.878),(.31,.864),(.88,.904),(1.22,.919),(1.63,.911),(2.008,.877),(nose,.805)]
     return (
-        [(tail,.894),(-2.091,.91),(-1.8,.922),(-1.39,.938),(-.942,.919),(-.69,.878),(.31,.864),(.88,.904),(1.22,.919),(1.63,.911),(2.008,.877),(nose,.805)],
+        plan,
         [(tail,.787),(-1.87,.809),(-1.32,.798),(-1.05,.785),(-.54,.746),(.32,.706),(.78,.716),(1.26,.747),(1.58,.699),(2.01,.549),(nose,.484)],
         [(tail,.85),(-2.06,.878),(-1.3,.892),(-.71,.834),(.25,.791),(.99,.756),(1.5,.695),(1.96,.586),(nose,.552)],
         [(tail,.069),(-1.32,.078),(-.68,.06),(.47,.062),(1.22,.04),(1.7,.062),(nose,.067)],
@@ -2989,9 +2996,25 @@ def trim():
         straleDeck()
         stralePopup()
         straleNose()
+        if model==5:rallyKit()
     # Final STR1 island. The game slices off the four fixed calipers to move
     # them with their knuckles, independently of tyre spin or springs.
     brakeCalipers()
+
+
+def rallyKit():
+    """Four long-range lamps on a bar across the nose and a flap behind each wheel."""
+    z=curve(nose-.2,hood)+.118
+    y=nose-.17
+    block('90 · Rally  /  lamp bar',(0,y-.075,z-.085),(1.2,.05,.03),DARK,.004)
+    for x in (-.5,-.172,.172,.5):
+        block('90 · Rally  /  lamp stay',(x,y-.075,z-.05),(.03,.03,.08),DARK)
+        lathe('90 · Rally  /  lamp bowl',(x,y,z),'y',[(.13,.026),(.1,.07),(.03,.098),(-.012,.102),(-.02,.096)],DARK,n=28)
+        lathe('90 · Rally  /  lamp rim',(x,y,z),'y',[(-.012,.102),(-.024,.099),(-.024,.09)],CHROME,n=28)
+        lathe('90 · Rally  /  lamp lens',(x,y,z),'y',[(-.02,.09),(-.03,.06),(-.034,0)],WHITE,n=28)
+    for s in (-1,1):
+        for axle,r in zip(axles,(wr,wf)):
+            block('90 · Rally  /  mud flap',(s*(track-.045),axle-r-.075,.2),(.25,.012,.27),TIRE,.002,(-.12,0,0))
 
 
 def brakeCalipers():

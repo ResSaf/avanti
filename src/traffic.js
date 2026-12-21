@@ -3,7 +3,7 @@ import {resetRace,stepRace} from './race.js'
 import {paint} from './motor.js'
 import {setup,damp} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
-import {LENGTH,curve,heading,random,clamp,ranges,towns} from './route.js'
+import {SVEZIA,LENGTH,curve,heading,random,clamp,ranges,towns} from './route.js'
 
 const {sin,cos,min,max,abs,sqrt,atan2,hypot}=Math
 const ahead=984,behind=660
@@ -172,7 +172,8 @@ function passCandidate(s,blocked,grip){
 }
 function cruisePlan(s){
   let target=ranges(s.d,towns,55)?18.9:33.92
-  const limit=8.36*s.car.grip
+  // On snow the plan allows for what the studs can hold, with a margin for the banks.
+  const limit=8.36*s.car.grip*(SVEZIA?(s.car.snow??.6)*.8:1)
   target=speedForRoute(s.d,1,7,143,limit,target)
   let blocked=null
   for(const car of s.nearby){

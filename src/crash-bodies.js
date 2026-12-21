@@ -24,7 +24,7 @@ const cabins=[
 const hulls=Array.from({length:8},(_,index)=>{
   // 0 to 2 and their local traffic variants 3 to 5; later player cars keep
   // their own length and width on the planes of the car they derive from.
-  const own=index>5,id=kinOf(index),{nose,tail}=setup[own?index:id]
+  const own=index===6||index===7,id=kinOf(index),{nose,tail}=setup[own?index:id]
   const cabin=cabins[index-3]
   const width=lineup[own?index:id].edge-.011,roof=cabin?.roof??(own?[1.378,1.664][index-6]:[1.313,1.251,1.274][id])
   const shoulder=[.178,.137,.091][id]

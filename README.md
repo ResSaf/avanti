@@ -150,6 +150,12 @@ blender -b --factory-startup --threads 1 --python-exit-code 1 --python art/cockp
 
 The 40-second trailer uses all three cars, race cameras, a staged guardrail impact driven by the collision solver, the mountain pass and the final coastal road. The revised 30-second Falco cut has its own soundtrack. See [Film workflow](FILMS.md) for reproduction and credits. Include the relevant music credit and links when posting either film.
 
+## The Swedish stage
+
+Besides the Italian pass the game has a second world: Vännäs, a special stage of Rally Sweden, on snow. Pick Rally Sweden in the pause menu, or open the page with `?world=svezia`. The road's line and heights come from Simon Aunér's [rally simulator](https://github.com/simonauner/rally) (MIT), which follows OpenStreetMap and Lantmäteriet's laser-scanned terrain model. `tools/svezia.py` turns his stage file into `src/svezia-road.js`, and `tools/pace-svezia.mjs` records the pace car.
+
+Road data © OpenStreetMap contributors, [ODbL 1.0](https://www.openstreetmap.org/copyright). Elevation: Markhöjdmodell © Lantmäteriet, CC BY 4.0. `src/svezia-road.js` is derived from OpenStreetMap and shared under ODbL 1.0.
+
 ## License
 
 The game code, original assets, procedural generators and Blender scenes are released under the [MIT license](LICENSE). The two separately licensed film tracks are not bundled. See [FILMS.md](FILMS.md) for the corresponding credits and links.

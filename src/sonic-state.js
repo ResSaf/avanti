@@ -1,3 +1,4 @@
+import {lineup} from './motor.js'
 import {binary} from './asset.js'
 import {setup} from './chassis.js'
 import {advanceWiper} from './cockpit-weather.js'
@@ -19,6 +20,7 @@ const listenerGain=[1,.872,.823,.72,.92]
 const basins=[[3356.438,1],[8208.227,-1],[10912.227,1],[21768.438,-1]]
 
 // Keep guardrail sound in step with the fixtures in road.js.
+const soundOf=id=>{const car=lineup[id];return car&&car.kin!=null&&!car.electric?car.kin:id}
 export function railAt(d,side){
   return railKind(2*Math.floor(d/2),side)===1
 }
@@ -185,7 +187,8 @@ export class SonicState{
     }
     const film=min(1.07,speed*1.7)
     p[20]=spray*film
-    p[29]=s.carId
+    // A car without an engine recording of its own sounds like the one it was built from.
+    p[29]=soundOf(s.carId)
     p[30]=bias*film
     p[31]=planted?w[1].load+w[3].load-w[0].load-w[2].load:clamp(-s.ay*.054,-.67,.67)
     p[32]=clamp(abs(s.heaveRate)*2.1+abs(s.rollRate)*.24+abs(s.pitchRate)*.33+abs(1-s.normalG)*.67,0,1)

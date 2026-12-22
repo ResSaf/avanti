@@ -200,7 +200,7 @@ export class Menu {
     const {state:s,prefs:p}=this.app
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
-    const labelsMap={home:'Start',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={home:'Start',quit:'Quit',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=s.car
     const progress=this.app.progress
@@ -369,6 +369,13 @@ export class Menu {
     if(this.page==='standings'){
       body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
         raceTable(s,p)+row('back','Back','left')+'</div>'
+      footer=backHint
+    }
+    if(this.page==='quit'){
+      const losing=event&&s.started&&!s.finished
+      body='<div class="stack"><div class="subhead">Are you sure?</div><div class="detail">'+
+        (losing?'This '+(s.competing?'race':'timed run')+' ends here and does not count. ':'Your place on the road is saved for Resume last drive. ')+
+        'You go back to the start screen.</div>'+row('quitNow','Yes','close')+row('back','No','left')+'</div>'
       footer=backHint
     }
     if(['restart','trial','endTrial','endRace','travel','bookmark'].includes(this.page)){
@@ -555,7 +562,9 @@ export class Menu {
       return
     }
     if(name==='drive'){app.audio.cue('tap');this.close();return}
-    if(name==='quit'){
+    // Quit asks first, with No selected, so a slip of the thumb costs nothing.
+    if(name==='quit'){if(!s.pair)this.go('quit',1);return}
+    if(name==='quitNow'){
       if(s.pair)return
       // Keep the place on the road for Resume last drive, then park at the start behind the start screen.
       app.journey.checkpoint(s,true)

@@ -1036,13 +1036,22 @@ test('The start screen offers the choices before driving, and Quit in the pause 
   await m.act('stage-s1');assert(s.racing)
   m.show('pause')
   assert(actions().includes('restart')&&actions().includes('quit'))
+  // Quit asks first. No is selected, and choosing it returns to the pause menu with the run intact.
   await m.act('quit')
+  assert.equal(m.page,'quit')
+  assert.match(m.root.textContent,/Are you sure\?/)
+  assert.deepEqual([...m.root.querySelectorAll('.row')].map(e=>e.dataset.action),['quitNow','back'])
+  assert.equal(m.items[m.index].dataset.action,'back')
+  await m.act('select')
+  assert.equal(m.page,'pause')
+  assert(s.racing)
+  await m.act('quit');await m.act('quitNow')
   assert.equal(m.page,'home')
   assert(!s.racing&&!s.started&&s.d<1)
   // A free drive that got somewhere is offered again from the start screen.
   await m.act('drive')
   s.started=true;s.d=5200;s.vel=20
-  m.show('pause');await m.act('quit')
+  m.show('pause');await m.act('quit');await m.act('quitNow')
   assert.equal(a.journey.saved,5200)
   assert(actions().includes('bookmarkNow'))
   await m.act('bookmarkNow')

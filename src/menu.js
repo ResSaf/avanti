@@ -166,6 +166,8 @@ export class Menu {
   }
   back(){
     if(!this.page)return
+    // The start screen is where the menus begin: there is nothing behind it.
+    if(this.page==='home'&&!this.history.length)return
     if(this.page==='lobby')this.app.duo.closeWaiting()
     if(this.page==='duoFinish'){this.app.duo.disconnect();return}
     if(this.history.length){
@@ -198,7 +200,7 @@ export class Menu {
     const {state:s,prefs:p}=this.app
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
-    const labelsMap={lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={home:'Start',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=s.car
     const progress=this.app.progress
@@ -209,13 +211,28 @@ export class Menu {
     const normalHints=hints(['resume','Drive','W'],['select','Select','Enter'],['back','Back','Esc'])
     const backHint=hints(['select','Select','Enter'],['back','Back','Esc'])
     let body='',footer=normalHints
+    if(this.page==='home'){
+      // The start screen: choose the car, the music and what to drive before the engine starts.
+      const saved=this.app.journey.saved
+      body='<nav>'+row('drive','Drive','resume',routeName)+
+        (saved?row('bookmarkNow','Resume last drive','pin',km(saved/1000)):'')+
+        row('garage','Car','car',car.name)+
+        row('trial',SVEZIA?'Special stages':'Time trial','timer')+
+        (SVEZIA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+
+        (this.app.duo.online?row('lobby','Private drive','duo'):'')+
+        row('radio','Music','music',this.app.radio.label)+
+        (SVEZIA?row('world','Back to Italy','flag','Passo Sera'):gate('mode','rally','Rally Sweden',row('world','Rally Sweden','flag','Vännäs · snow')))+
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+
+        row('settings','Settings','tune')+row('controls','Controls','controls')+'</nav>'
+      footer=hints(['select','Select','Enter'])
+    }
     if(this.page==='pause'){
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
         (s.racing||SVEZIA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':SVEZIA?'Special stages':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
         (event||s.pair?'':SVEZIA?row('world','Back to Italy','flag','Passo Sera'):gate('mode','rally','Rally Sweden',row('world','Rally Sweden','flag','Vännäs · snow')))+
-        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+'</nav>'
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
@@ -537,6 +554,15 @@ export class Menu {
       app.action(name==='repairDrive'?'recover':'pilot')
       return
     }
+    if(name==='drive'){app.audio.cue('tap');this.close();return}
+    if(name==='quit'){
+      if(s.pair)return
+      // Keep the place on the road for Resume last drive, then park at the start behind the start screen.
+      app.journey.checkpoint(s,true)
+      app.restart(0,'drive')
+      this.show('home')
+      return
+    }
     if(name==='back'||name==='resume'){
       app.audio.cue('back')
       if(name==='back')this.back()
@@ -658,7 +684,7 @@ export class Menu {
     if(name==='endTrialNow'){s.mode='drive';s.stage=null;s.goal=LENGTH;app.trial.start(s);s.valid=false;s.penalty=0;app.applyPrefs();this.close();return}
     if(name==='restartNow'){app.restart();return}
     if(name==='bookmarkNow'){
-      const d=app.journey.option(s)
+      const d=app.journey.option(s)||(this.page==='home'?app.journey.saved:0)
       if(d)app.restart(d,'drive')
       else this.back()
       return

@@ -147,8 +147,11 @@ export class Strada {
     if(shared&&!staging)this.board.ghost(shared[1]).then(run=>{
       if(!run||this.state.started)return
       this.challenge=run
-      this.menu.show('challenge')
+      if(this.menu.page==='home')this.menu.go('challenge')
+      else this.menu.show('challenge')
     })
+    // Every visit begins on the start screen, unless an invitation has already opened its own page.
+    if(!staging&&!this.menu.page)this.menu.show('home')
     if(staging||import.meta.env.DEV||params.has('diagnostics')){
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()

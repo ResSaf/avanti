@@ -1015,3 +1015,37 @@ test('A personal best goes to the leaderboard only when it was driven with Sport
     if(expected)assert.deepEqual(calls[0].slice(0,3),['s1',s.carId,s.tune])
   }
 })
+
+test('The start screen offers the choices before driving, and Quit in the pause menu leads back to it',async()=>{
+  const a=app(false),m=a.menu,s=a.state
+  await a.select(a.prefs.car)
+  m.show('home')
+  const actions=()=>[...m.root.querySelectorAll('[data-action]')].map(e=>e.dataset.action)
+  assert.equal(m.root.querySelector('h1').textContent,'Start')
+  for(const name of ['drive','garage','trial','radio','awards','profile','settings','controls'])assert(actions().includes(name),name)
+  assert(!actions().includes('bookmarkNow'),'nothing to resume on a first visit')
+  // Nothing lies behind the start screen: Back stays on it.
+  await m.act('back')
+  assert.equal(m.page,'home')
+  // A page opened from it returns to it.
+  await m.act('garage');assert.equal(m.page,'garage')
+  await m.act('back');assert.equal(m.page,'home')
+  await m.act('drive')
+  assert.equal(m.page,'')
+  // A timed run that goes badly can be left: Quit resets to free drive at the start and shows the start screen.
+  await m.act('stage-s1');assert(s.racing)
+  m.show('pause')
+  assert(actions().includes('restart')&&actions().includes('quit'))
+  await m.act('quit')
+  assert.equal(m.page,'home')
+  assert(!s.racing&&!s.started&&s.d<1)
+  // A free drive that got somewhere is offered again from the start screen.
+  await m.act('drive')
+  s.started=true;s.d=5200;s.vel=20
+  m.show('pause');await m.act('quit')
+  assert.equal(a.journey.saved,5200)
+  assert(actions().includes('bookmarkNow'))
+  await m.act('bookmarkNow')
+  assert.equal(m.page,'')
+  assert(Math.abs(s.d-5200)<1)
+})

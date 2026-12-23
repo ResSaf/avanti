@@ -136,6 +136,16 @@ export default {
     if(path==='/api/board')return board(request,env)
     if(path==='/api/music')return music(request,env)
     if(path==='/api/tally')return tally(request,env)
+    // The release time of the hosted game, readable from anywhere: a downloaded copy or a local
+    // build asks here whether it has fallen behind. It carries nothing about any player.
+    if(path==='/api/version'){
+      const open={'Access-Control-Allow-Origin':'*','Cache-Control':'no-store','Content-Type':'application/json;charset=utf-8','X-Content-Type-Options':'nosniff'}
+      if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...open,'Access-Control-Allow-Methods':'GET'}})
+      if(request.method!=='GET')return new Response('{"error":"method"}',{status:405,headers:open})
+      let released=0
+      try{released=Number((await (await env.ASSETS.fetch(new URL('/version.json',request.url))).json()).released)||0}catch{}
+      return new Response(JSON.stringify({released}),{headers:open})
+    }
     if(rootPage&&(path==='/'||path==='/index.html')&&['GET','HEAD'].includes(request.method)){
       return new Response(request.method==='HEAD'?null:rootPage,{headers:{
         'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-cache','Referrer-Policy':'no-referrer',

@@ -213,8 +213,8 @@ export class Menu {
     let body='',footer=normalHints
     if(this.page==='home'){
       // The start screen: choose the car, the music and what to drive before the engine starts.
-      const saved=this.app.journey.saved
-      body='<nav>'+row('drive','Drive','resume',routeName)+
+      const saved=this.app.journey.saved,offer=this.app.release.offer
+      body='<nav>'+(offer?row('update',offer[0],'restart',offer[1]):'')+row('drive','Drive','resume',routeName)+
         (saved?row('bookmarkNow','Resume last drive','pin',km(saved/1000)):'')+
         row('garage','Car','car',car.name)+
         row('trial',SVEZIA?'Special stages':'Time trial','timer')+
@@ -232,7 +232,8 @@ export class Menu {
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
         (event||s.pair?'':row('worlds','Roads','flag',routeName))+
-        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+'</nav>'
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+
+        (this.app.release.offer&&!(event&&s.started)?row('update',this.app.release.offer[0],'restart',this.app.release.offer[1]):'')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
         body='<nav>'+row('resume','Resume','resume')+
@@ -571,6 +572,7 @@ export class Menu {
       app.action(name==='repairDrive'?'recover':'pilot')
       return
     }
+    if(name==='update'){app.journey.checkpoint(s,true);await app.release.apply();return}
     if(name==='drive'){app.audio.cue('tap');this.close();return}
     // Quit asks first, with No selected, so a slip of the thumb costs nothing.
     if(name==='quit'){if(!s.pair)this.go('quit',1);return}

@@ -2,6 +2,7 @@ import {profiles,pixelBudget} from './fidelity.js'
 import {showPlates} from './plates.js'
 import {warmDevice,loaderProgress} from './warmup.js'
 import {Journey} from './journey.js'
+import {Release} from './release.js'
 import {FramePacer,frameRates} from './pacing.js'
 import {nextScale,resolutionPlan,WorkTimer} from './driving-resolution.js'
 import {stillSamples} from './lens.js'
@@ -81,6 +82,7 @@ export class Strada {
     if(!this.progress.has('car',this.prefs.car))this.prefs.car=START_CAR
     this.sectors=new SectorBook(staging)
     this.journey=new Journey(staging)
+    this.release=new Release(staging)
     this.audio=new AudioDirector(this.prefs)
     this.audio.onTrack=id=>{
       this.save()
@@ -152,6 +154,7 @@ export class Strada {
     })
     // Every visit begins on the start screen, unless an invitation has already opened its own page.
     if(!staging&&!this.menu.page)this.menu.show('home')
+    this.lookForRelease()
     if(staging||import.meta.env.DEV||params.has('diagnostics')){
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()
@@ -165,6 +168,7 @@ export class Strada {
     })
     document.addEventListener('visibilitychange',()=>{
       if(document.hidden)checkpoint()
+      else this.lookForRelease()
       if(document.hidden&&this.state.started&&!this.menu.page&&!staging)this.menu.show('pause')
       this.audio.sleep(document.hidden)
       this.last=0
@@ -244,6 +248,14 @@ export class Strada {
     this.audio.bird=3
     this.menu.close()
     this.applyPrefs()
+  }
+  // Ask whether a newer release is out. The start screen and the pause menu offer it; on the road a
+  // short notice says so once, outside timed runs.
+  async lookForRelease(){
+    const known=this.release.newer
+    if(!await this.release.check()||known)return
+    if(['home','pause'].includes(this.menu.page))this.menu.build()
+    else if(!this.menu.page&&!this.state.racing&&!this.state.competing)this.hud.toast('New version available · pause to update',5)
   }
   async select(id){
     if(id===this.state.carId||(this.state.competing||this.state.racing)&&this.state.started)return

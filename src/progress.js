@@ -9,7 +9,7 @@ import {weatherNames} from './climate.js'
 export const START_CAR=2
 // Three cars are in the garage from the first day: the Strale, the electric
 // Corrente and the tall electric Vetta.
-const open=[['car',START_CAR],['car',6],['car',7],['stage','s1'],['stage','s2'],['stage','v1']]
+const open=[['car',START_CAR],['car',6],['car',7],['stage','s1'],['stage','s2'],['stage','v1'],['stage','r1']]
 export const RALLY_CAR=8
 const sprints=['s1','s2','s3','s4','s5','s6']
 export const achievements=[
@@ -21,26 +21,30 @@ export const achievements=[
   {id:'six',name:'Six sectors',text:'Finish all six sprint stages.',unlocks:[['stage','lakes'],['stage','valley'],['stage','coast']]},
   {id:'double',name:'Going long',text:'Finish a two-sector stage.',unlocks:[['stage','climb']]},
   {id:'climb',name:'The long climb',text:'Finish The long climb.',unlocks:[['mode','tour']]},
-  {id:'tour',name:'Lake to lighthouse',text:'Finish the whole road against the clock.',unlocks:[['tune',6]]},
-  {id:'tourist',name:'Sunday drive',text:'Drive all six sectors of the road in free drive, in one go or a few at a time.',unlocks:[['mode','race']]},
+  {id:'tour',name:'Lake to lighthouse',text:'Finish the whole road against the clock.',unlocks:[['tune',6],['car',10]]},
+  {id:'tourist',name:'Sunday drive',text:'Drive all six sectors of the road in free drive, in one go or a few at a time.',unlocks:[['mode','race'],['car',11]]},
   {id:'podium',name:'Podium',text:'Finish a road race in the top three.',unlocks:[['car',1]]},
   {id:'winner',name:'First across',text:'Win a road race.',unlocks:[['tune',7]]},
   {id:'pace1',name:'Bronze time',text:'Set a bronze time on any stage.',unlocks:[['tune',2]]},
   {id:'pace3',name:'Three silvers',text:'Set a silver time or better on three stages.',unlocks:[['tune',0]]},
-  {id:'pace6',name:'Nobody ahead',text:'Set a gold time on all six sprint stages. Gold beats the pace car.',unlocks:[['tune',1]]},
+  {id:'pace6',name:'Nobody ahead',text:'Set a gold time on all six sprint stages. Gold beats the pace car.',unlocks:[['tune',1],['car',9]]},
   {id:'ten',name:'Every stage',text:'Finish all ten stages of Passo Sera. Then the road goes north.',unlocks:[['mode','rally']]},
   {id:'snow',name:'First snow',text:'Finish Håknäs, the first half of the Vännäs special stage.',unlocks:[['car',RALLY_CAR],['stage','v2']]},
-  {id:'ridge',name:'Over the ridge',text:'Finish Granlundsberget.',unlocks:[['stage','vannas']]},
+  {id:'ridge',name:'Over the ridge',text:'Finish Granlundsberget.',unlocks:[['stage','vannas'],['tune',11]]},
   {id:'vannas',name:'Rally Sweden',text:'Finish the whole Vännäs special stage in one go.',unlocks:[['tune',RALLY_CAR]]},
-  {id:'speed',name:'Two fifty',text:'Reach 250 km/h in a timed run.',unlocks:[]},
-  {id:'weather',name:'All weathers',text:'Finish every stage and the whole road in each of the four weather settings.',unlocks:[]}
+  {id:'gold',name:'To the lighthouse',text:'Finish Costa d’Oro. From the lighthouse the coast road goes on west.',unlocks:[['mode','riviera']]},
+  {id:'corniche',name:'Last light',text:'Finish Corniche d’Oro on the Riviera.',unlocks:[['stage','r2']]},
+  {id:'undersea',name:'Under the bay',text:'Finish Galleria del Mare.',unlocks:[['stage','r3']]},
+  {id:'lume',name:'City lights',text:'Finish Baia Luminosa.',unlocks:[['stage','riviera']]},
+  {id:'speed',name:'Two fifty',text:'Reach 250 km/h in a timed run.',unlocks:[['tune',10]]},
+  {id:'weather',name:'All weathers',text:'Finish every stage and the whole road in each of the four weather settings.',unlocks:[['tune',9]]}
 ]
 const same=(a,kind,id)=>a[0]===kind&&a[1]===id
 export function rewardName([kind,id]){
   if(kind==='stage')return stageById(id)?.name??'Stage'
   if(kind==='car')return lineup[id].name
   if(kind==='tune')return clubsport[id].name
-  return id==='race'?'Road race':id==='rally'?'Rally Sweden':'The whole road'
+  return id==='race'?'Road race':id==='rally'?'Rally Sweden':id==='riviera'?'The Riviera road':'The whole road'
 }
 // Medal times hang off the pace car's time for the stage: gold beats it,
 // silver is within a tenth of it and bronze within a fifth.
@@ -62,6 +66,10 @@ const tests={
   snow:p=>p.finished.includes('v1'),
   ridge:p=>p.finished.includes('v2'),
   vannas:p=>p.finished.includes('vannas'),
+  gold:p=>p.finished.includes('s6'),
+  corniche:p=>p.finished.includes('r1'),
+  undersea:p=>p.finished.includes('r2'),
+  lume:p=>p.finished.includes('r3'),
   climb:p=>p.finished.includes('climb'),
   tour:p=>p.tour,
   tourist:p=>p.tourist||p.sectors.length>=6,

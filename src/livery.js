@@ -8,6 +8,9 @@ export const raceNumbers=['24','68','82']
 raceNumbers[6]='30'
 raceNumbers[7]='44'
 raceNumbers[8]='82'
+raceNumbers[9]='9'
+raceNumbers[10]='10'
+raceNumbers[11]='11'
 // Indexed by the starting slot, never by the live running order. The
 // two Falcos and the two Corsas each have different stripe layouts.
 const gridDesigns=[

@@ -36,9 +36,9 @@ bpy.context.preferences.filepaths.save_version = 0
 scene.unit_settings.system='METRIC'
 scene.name='Verona · Coachworks'
 
-MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente','Vetta','Strale Rally')
-LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white','Slate blue','Rally white')
-FILES = (0,1,2,6,7,8)  # 3 to 5 are the local traffic bodies from viaggio.py
+MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente','Vetta','Strale Rally','Avanti Venom','Asparta Coupe','Asparta Roadster')
+LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white','Slate blue','Rally white','Race yellow','Night violet','Signal red')
+FILES = (0,1,2,6,7,8,9,10,11)  # 3 to 5 are the local traffic bodies from viaggio.py
 material_cache = {}
 # Fixed shader slot order shared with motor.js and calipers.js.
 MATS = [
@@ -69,7 +69,7 @@ def make_materials(i):
     mats=[]
     for mid,(name,rgb,metal,rough) in enumerate(MATS):
         if mid==PAINT:
-            rgb=(rgb,(.49,.045,.009),(.075,.2,.17),(.62,.66,.68),(.16,.23,.31),(.84,.84,.8))[i]
+            rgb=(rgb,(.49,.045,.009),(.075,.2,.17),(.62,.66,.68),(.16,.23,.31),(.84,.84,.8),(.86,.62,.05),(.2,.1,.42),(.62,.05,.05))[i]
             name=LACQUER[i]+' · '+MODELS[i]
         key=f'{mid:02d} · {name}'
         if key in material_cache:
@@ -297,19 +297,26 @@ def chassis(i):
     # The Vetta shares the Corrente's conventions on its own taller lines.
     model=i
     # The Strale Rally is the Strale on a wider rear track, dressed for a special stage.
-    car=i=3 if i==4 else 2 if i==5 else i
+    # The circuit racer is the Falco widened for the track. The hypercar and the roadster are low
+    # electric two-seaters on the Corrente's conventions.
+    car=i=3 if i in (4,7,8) else 2 if i==5 else 1 if i==6 else i
     # The Corrente is an electric four-door grand tourer of the same house.
     # It inherits the Corsa's coachbuilding conventions on a longer chassis.
     kin=(0,1,2,0)[i]
     wr,wf=(.352,.364,.334,.358)[i],(.340,.352,.322,.352)[i]
     if model==4:wr,wf=.402,.396
+    if model in (7,8):wr,wf=.372,.356
     wb=(2.54,2.77,2.49,2.95)[i]
     if model==4:wb=3.02
+    if model in (7,8):wb=2.74
     axles=(-wb/2-.068,wb/2-.068)
     tail,nose=(-2.274,-2.36,-2.208,-2.543)[i],(2.24,2.305,2.215,2.357)[i]
     if model==4:tail,nose=-2.6,2.37
+    if model in (7,8):tail,nose=-2.37,2.3
     track=(.993,1.036,.955,.998)[i]
     if model==5:track=.992
+    if model==6:track=1.066
+    if model in (7,8):track=1.036
     hub=track-(.151 if i!=2 else .132)
     deckbase=(.147,.13,.164,.15)[i]
     if model==4:deckbase=.21
@@ -348,7 +355,7 @@ def profiles(i):
             [(-2.274,.194),(-2.08,.195),(-1.4,.221),(-.81,.202),(-.17,.142),(.5,.132),(1.2,.161),(1.54,.151),(1.97,.18),(2.24,.178)],
         ))
         lines=tuple([(station(y),v) for y,v in line.items()] for line in (wide,belt,bonnet,fall,turn))
-        if model==3:
+        if model in (3,7,8):
             # Taut surfacing: no waist between the wheels, a belt that runs
             # straight from the rear deck to the front wing, and a tighter
             # turn at the shoulder so the side meets the top on a crisp line.
@@ -360,7 +367,10 @@ def profiles(i):
             # The bonnet lies nearly level between lower front wings.
             lid={.84:.834,1.285:.802,1.72:.738,1.967:.678,n0:.606}
             taut=tuple([(station(y),v) for y,v in line.items()] for line in ({**wide,**flat},{**belt,**straight},{**bonnet,**lid}))
-            return (taut[0],taut[1],taut[2],[(y,v*.72) for y,v in lines[3]],[(y,v*(.72 if y<.3 else .52)) for y,v in lines[4]])
+            out=(taut[0],taut[1],taut[2],[(y,v*.72) for y,v in lines[3]],[(y,v*(.72 if y<.3 else .52)) for y,v in lines[4]])
+            if model==3:return out
+            # Low and wide: the same taut lines a tenth lower, over a body four per cent broader.
+            return ([(y,v*1.045) for y,v in out[0]],[(y,v*.9) for y,v in out[1]],[(y,v*.885) for y,v in out[2]],out[3],out[4])
         if model==4:
             # The Vetta: a high waist and bonnet, a blunt nose and a tall tail.
             # Sport-SUV proportions: a long level bonnet to an upright nose,
@@ -389,6 +399,9 @@ def profiles(i):
             [(tail,.077),(-1.65,.105),(-1.02,.117),(-.55,.091),(.34,.1),(1.28,.096),(1.79,.119),(2.09,.088),(nose,.064)],
             [(tail,.135),(-1.42,.175),(-.68,.125),(.24,.09),(.85,.115),(1.42,.15),(2,.183),(nose,.156)],
         )
+    if model==6:
+        # The track body stands three per cent wider over both axles.
+        return tuple([(y,v*(1.035 if k==0 else 1)) for y,v in line] for k,line in enumerate(profiles(1)))
     if model==5:
         # Boxed rear quarters stand well out over the driven wheels, and the front wings follow a little.
         plan=[(tail,.962),(-2.091,.992),(-1.8,1.018),(-1.39,1.03),(-.942,1.006),(-.69,.94),(.31,.892),(.88,.94),(1.22,.958),(1.63,.948),(2.008,.9),(nose,.812)]
@@ -413,15 +426,15 @@ def top(y,a):
     if k<=.7:
         u=k/.7
         f=smooth((.39,.34,.53)[kin],1,u)
-        crown=(.016 if model in (3,4) else (.030,.025,.014)[kin])*u*u*(1-f)
+        crown=(.016 if model in (3,4,7,8) else (.030,.025,.014)[kin])*u*u*(1-f)
         x=(W-rx)*u
         z=mix(H,B+rz,f)-crown
         # A soft character line separates the front wings from the bonnet.
         ridge=smooth(.83,1.28,y)*smooth(nose,2.045,y)
-        z+=ridge*(.005 if model==3 else .017 if model==4 else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
+        z+=ridge*(.005 if model in (3,7,8) else .017 if model==4 else (.015,.026,.008)[kin])*exp(-((u-.723)/(.093 if kin==0 else .061))**2)
     else:
         t=(k-.7)/.3*pi*.5
-        power=.692 if kin==2 else .8 if model in (3,4) else 1.
+        power=.692 if kin==2 else .8 if model in (3,4,7,8) else 1.
         x=W-rx+rx*abs(sin(t))**power
         z=B+rz*abs(cos(t))**power
     return x*sign(a),z
@@ -430,7 +443,7 @@ def top(y,a):
 def topheight(y,x):
     W=curve(y,width); rx=curve(y,roll)
     if abs(x)<=W-rx:return top(y,abs(x)/(W-rx)*.7)[1]
-    p=.692 if kin==2 else .8 if model in (3,4) else 1.
+    p=.692 if kin==2 else .8 if model in (3,4,7,8) else 1.
     return curve(y,waist)+curve(y,shoulder)*max(0,1-((abs(x)-W+rx)/rx)**(2/p))**(.5*p)
 
 
@@ -448,7 +461,7 @@ def sideX(y,z):
     d=archDistance(y,z)
     field=smooth(axles[0]+.31,axles[0]+.65,y)*smooth(axles[1]-.31,axles[1]-.65,y)
     taper=smooth(0,.65,t)*(.113-.033*field)
-    crease=(.007 if model in (3,4) else (.021,.038,.010)[kin])*smooth(.068,.32,t)*smooth(.58,.42,t)*field
+    crease=(.007 if model in (3,4,7,8) else (.021,.038,.010)[kin])*smooth(.068,.32,t)*smooth(.58,.42,t)*field
     rocker=.023*smooth(.25,.14,z)*field
     if kin==2:
         # Box-flared lips and a flatter door pressing on the 1982 shell.
@@ -808,6 +821,22 @@ def glasshouseSections():
             [(-2.3,.087),(-1.0,.039),(-.2,-.021),(.3,-.1),(.8,-.2),(1.12,-.27)],
             [(-2.3,.84),(-1.4,.87),(-.6,.87),(.2,.87),(.75,.86),(1.12,.82)],
             [(-2.15,-1.05,.884),(.26,.98,.956)],(-1.65,.9))
+    if model in (7,8):
+        S=station;T=S(CORSA[0])
+        low=lambda z:.8+(z-.922)*.72
+        rise=[(T,.922),(S(-2.05),.985),(S(-1.72),1.078),(S(-1.31),1.192),(S(-.98),1.276),(S(-.664),1.338),(S(-.405),1.37),(S(-.12),1.38),(S(.148),1.364),(S(.305),1.32),(S(.5),1.2),(S(.76),1.012),(S(.968),.872),(S(1.132),.76)]
+        if model==7:
+            # A teardrop canopy barely a metre and a tenth high, running out in one line to the tail.
+            rise=[(y,low(z)) for y,z in rise]
+        else:
+            # Open: a low wraparound screen, then a deck at shoulder height with a fairing behind each seat.
+            rise=[(T,.79),(S(-2.05),.815),(S(-1.72),.842),(S(-1.31),.868),(S(-.98),.884),(S(-.664),.89),(S(-.405),.892),(S(-.12),.9),
+                  (S(.148),.95),(S(.305),1.0),(S(.5),.985),(S(.76),.9),(S(.968),.8),(S(1.132),.7)]
+        return (rise,
+            [(T,.5),(S(-2.05),.525),(S(-1.72),.556),(S(-1.41),.586),(S(-1.13),.6),(S(-.83),.58),(S(-.43),.586),(S(.16),.592),(S(.453),.626),(S(.737),.684),(S(1.132),.766)],
+            [(T,.087),(S(-.74),.039),(S(-.15),-.021),(S(.30),-.101),(S(.84),-.215),(S(1.132),-.286)],
+            [(T,.69),(S(-2.05),.73),(S(-1.72),.782),(S(-1.14),.874),(S(-.55),.89),(S(.11),.89),(S(.63),.876),(S(1.132),.835)],
+            [(S(-1.565),S(-.565),.884),(S(.243),S(.977),.956)],(S(-1.19),S(.86)))
     if model==3:
         # A fastback: the roof runs on in one line to the tail, with no boot
         # deck and no rear screen. The cabin draws in towards the tail while
@@ -895,7 +924,7 @@ def glasshouse():
     grid('10 · Canopy  /  crown, gutter and pillars',U,axis,point,PAINT)
 
     for wid,(start,end,half) in enumerate(windows):
-        if model==3 and not wid:continue  # The fastback has a painted panel, not a rear screen.
+        if model in (3,7,8) and not wid:continue  # The fastback has a painted panel, not a rear screen.
         def wind(u,v,d):
             # Rounded, flush bonded edges. Cowl extends beyond the base of the panes.
             if kin==0 and not wid:
@@ -995,6 +1024,7 @@ GLYPHS={
     'T':(((0,1),(1,1)),((.5,1),(.5,0))),
     'L':(((0,1),(0,0),(1,0)),),
     'I':(((.5,1),(.5,0)),),
+    'M':(((0,0),(0,1),(.5,.36),(1,1),(1,0)),),
     'U':(((0,1),(0,.215),(.035,.112),(.158,.033),(.345,0),(.654,0),(.842,.033),(.965,.112),(1,.215),(1,1)),),
     'B':(((0,0),(0,1),(.749,1),(.888,.965),(.953,.89),(.953,.64),(.885,.558),(.767,.51),(0,.51)),((.772,.511),(.899,.478),(1,.381),(1,.117),(.93,.04),(.777,0),(0,0))),
     'G':(((1,.752),(1,.855),(.943,.938),(.82,.985),(.73,1),(.27,1),(.128,.978),(.042,.91),(0,.79),(0,.21),(.042,.09),(.128,.022),(.27,0),(.73,0),(.82,.015),(.943,.062),(1,.145),(1,.45),(.592,.45)),),
@@ -1079,7 +1109,7 @@ def registration():
     if lod:
         block('20 · Plate surround',pt(0,z,-.012),(.543,.025,.139),PIANO)
         block('20 · Number plate',pt(0,z),(.51,.024,.115),IVORY)
-        legend('20 · Registration',(('VR 300 CE','VR 408 VE')[model-3] if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),lambda x,y,d:(x,tail+offset-.014,y),0,z-.002,.072,.036,.051,.0095,DARK)
+        legend('20 · Registration',({3:'VR 300 CE',4:'VR 408 VE',7:'VR 870 EV',8:'VR 215 RS'}[model] if car==3 else 'VR 106 GT' if model==6 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),lambda x,y,d:(x,tail+offset-.014,y),0,z-.002,.072,.036,.051,.0095,DARK)
         for side in (-1,1):
             block('20 · Country band',pt(.234*side,z,.014),(.039,.003,.114),BLUE)
         return
@@ -1090,7 +1120,7 @@ def registration():
         plate('20 · Plate country band',rect(.235*s,z,.038,.108,.004,3),lambda x,y,d:pt(x,y,d+.007),BLUE,.002,0)
         lathe('20 · Securing bolt',pt(s*.169,z+.046,.007),'y',[(0,.0045),(.0018,.004),(.002,.0005)],STEEL,8)
         lathe('20 · Star bolt head',pt(s*.169,z+.046,.0091),'y',[(0,.002),(.0002,.0002)],DARK,5)
-    legend('20 · Registration',(('VR 300 CE','VR 408 VE')[model-3] if car==3 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),
+    legend('20 · Registration',({3:'VR 300 CE',4:'VR 408 VE',7:'VR 870 EV',8:'VR 215 RS'}[model] if car==3 else 'VR 106 GT' if model==6 else ('VR 518 CS','VR 702 FR','VR 362 ST')[kin]),
            lambda x,y,d:pt(x,y,.00825+d),0,z-.002,.072,.036,.051,.0092,DARK,stamped=True)
     legend('20 · Country','I',lambda x,y,d:pt(x,y,.008+d),-.235,z-.024,.026,.008,.01,.004,IVORY)
     legend('20 · Province','VR',lambda x,y,d:pt(x,y,.008+d),.235,z-.022,.016,.009,.014,.0026,IVORY)
@@ -1216,11 +1246,11 @@ def corsaLights():
                  lambda q,v:reverse(x+q,v,.0117),PIANO,rev=s<0)
     if lod:
         legend('22 · Casting','VERONA',lambda x,z,d:lens(x,z,.029+d),0,.678,.0255,.046,.099,.0068,IVORY)
-        legend('22 · Designation',('CORRENTE','VETTA')[model-3] if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z+high,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
+        legend('22 · Designation',{3:'CORRENTE',4:'VETTA'}.get(model,'ASPARTA') if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z+high,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
         if car!=3:legend('22 · Displacement','6S',lambda x,z,d:onEnd(-1,x,z,.016),.118,.563,.033,.038,.046,.0074,IVORY,.39)
     else:
         legend('22 · Rear casting  /  Verona','VERONA',lambda x,z,d:lens(x,z,.009+d),0,.679,.0255,.046,.099,.0058,IVORY,raised=True)
-        legend('22 · Type designation  /  Corsa',('CORRENTE','VETTA')[model-3] if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054 if car!=3 else 0,.563,.027,.034,.047,.0052,ALLOY,.35,True)
+        legend('22 · Type designation  /  Corsa',{3:'CORRENTE',4:'VETTA'}.get(model,'ASPARTA') if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054 if car!=3 else 0,.563,.027,.034,.047,.0052,ALLOY,.35,True)
         if car!=3:legend('22 · Type designation  /  6S','6S',lambda x,z,d:onEnd(-1,x,z,.005+d),.118,.563,.033,.038,.046,.0064,IVORY,.39,True)
 
 
@@ -2077,10 +2107,14 @@ def falcoTail():
             grid('51 · Falco  /  prism break',[-.001,.001],[-.004,.003],
                  lambda u,v:lamp(x+u-.34*v,z+v,.0374),STEEL,rev=s<0)
     legend('52 · Falco  /  rear casting','VERONA',lambda x,z,d:ribbon(x,z,.034+d),0,.687,.025,.041,.087,.0056,IVORY,raised=not lod)
-    if lod:
+    if lod and model==6:
+        legend('52 · Venom  /  type','VENOM',lambda x,z,d:onEnd(-1,x,z,.015),0,.549,.03,.042,.054,.006,IVORY,.39)
+    if lod and model!=6:
         legend('52 · Falco  /  type','FALCO',lambda x,z,d:onEnd(-1,x,z,.015),-.045,.549,.03,.042,.054,.006,IVORY,.39)
         legend('52 · Falco  /  R','R',lambda x,z,d:onEnd(-1,x,z,.015),.139,.551,.039,.055,.06,.008,RED,.44)
-    if not lod:
+    if not lod and model==6:
+        legend('52 · Venom  /  type','VENOM',lambda x,z,d:onEnd(-1,x,z,.007+d),0,.549,.03,.042,.054,.006,IVORY,.39,True)
+    if not lod and model!=6:
         legend('52 · Falco  /  type','FALCO',lambda x,z,d:onEnd(-1,x,z,.007+d),-.045,.549,.03,.042,.054,.006,IVORY,.39,True)
         legend('52 · Falco  /  badge backing','R',lambda x,z,d:onEnd(-1,x,z,.006+d),.137,.549,.039,.055,.06,.012,PIANO,.44,True)
         legend('52 · Falco  /  R','R',lambda x,z,d:onEnd(-1,x,z,.009+d),.139,.551,.039,.055,.06,.0075,RED,.44,True)
@@ -2973,6 +3007,7 @@ def trim():
         corsaLights()
         correnteOptics()
         bumperReturns()
+        if model==8:openCockpit()
     elif car==0:
         noseDetails()
         bonnet()
@@ -2990,6 +3025,7 @@ def trim():
         falcoExits()
         liftWing()
         bumperReturns()
+        if model==6:raceKit()
     elif car==2:
         classicTrim()
         straleTail()
@@ -3000,6 +3036,32 @@ def trim():
     # Final STR1 island. The game slices off the four fixed calipers to move
     # them with their knuckles, independently of tyre spin or springs.
     brakeCalipers()
+
+
+def raceKit():
+    """A splitter under the nose, a dive plane on each corner and an air scoop on the roof."""
+    block('91 · Race  /  splitter',(0,nose-.25,.082),(1.8,.46,.016),CARBON,.004)
+    for s in (-1,1):
+        block('91 · Race  /  splitter stay',(s*.52,nose-.03,.17),(.012,.012,.17),STEEL)
+        for z,l in ((.3,.3),(.43,.24)):
+            block('91 · Race  /  dive plane',(s*(curve(nose-.42,width)-.03),nose-.44,z),(.17,l,.008),CARBON,.002,(-.3,s*.42,0))
+        block('91 · Race  /  sill blade',(s*(curve(0,width)+.035),-.1,.115),(.07,1.5,.014),CARBON,.003)
+    top=curve(-.1,rise)
+    ellipsoid('91 · Race  /  roof scoop',(0,-.2,top+.012),(.115,.34,.07),PAINT,20,10)
+    ellipsoid('91 · Race  /  scoop mouth',(0,.085,top+.022),(.088,.06,.045),DARK,14,8)
+
+
+def openCockpit():
+    """The roadster's cockpit: a dark well in the deck, two seats, a fairing and a hoop behind each."""
+    S=station
+    grid('92 · Cockpit  /  well',seq(-.86,.86,N(18,6)),seq(S(-.72),S(.2),N(16,5)),lambda u,y:roof(y,u,.006),DARK)
+    for s in (-1,1):
+        x=s*.345
+        ellipsoid('92 · Cockpit  /  seat back',(x,S(-.52),.93),(.2,.085,.2),DARK,16,8)
+        ellipsoid('92 · Cockpit  /  head rest',(x,S(-.56),1.075),(.1,.06,.075),DARK,14,7)
+        ellipsoid('92 · Cockpit  /  fairing',(x,S(-1.12),.9),(.2,.62,.14),PAINT,22,10)
+        tube('92 · Cockpit  /  roll hoop',[(x-.15,S(-.7),.9),(x-.14,S(-.71),1.08),(x-.06,S(-.72),1.15),(x+.06,S(-.72),1.15),(x+.14,S(-.71),1.08),(x+.15,S(-.7),.9)],.016,CHROME,8)
+    lathe('92 · Cockpit  /  wheel rim',(-.345,S(.02),.93),'y',[(0,.15),(.014,.164),(.028,.15),(.014,.136),(0,.15)],DARK,24)
 
 
 def rallyKit():
@@ -3341,7 +3403,7 @@ def pivot(name,parent,group,position,size):
 def workshop(root,body,wheels):
     """Poseable local-space parts in the .blend, after writing the game packet."""
     prefix=MODELS[model]+'  /  '
-    root.color_tag=('COLOR_05','COLOR_01','COLOR_04','COLOR_06','COLOR_07')[model]
+    root.color_tag=('COLOR_05','COLOR_01','COLOR_04','COLOR_06','COLOR_07','COLOR_04','COLOR_01','COLOR_06','COLOR_05')[model]
     base=pivot(root.name,None,root,(3.51*(model-1),0,0),.7)
     base['Wheelbase (m)']=wb
     base['Game model']=f'{FILES[model]}.car'

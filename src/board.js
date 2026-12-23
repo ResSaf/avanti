@@ -1,6 +1,6 @@
 import {GhostLine,decode} from './trial.js'
 import {stages,stageById} from './stages.js'
-import {SVEZIA,STAGE,WORLD} from './route.js'
+import {SVEZIA,RIVIERA,STAGE,WORLD} from './route.js'
 import {lineup,clubsport} from './motor.js'
 import {timeStr} from './route.js'
 
@@ -8,7 +8,7 @@ import {timeStr} from './route.js'
 // recorded drive itself, so this side only sends drives and shows boards.
 const $=id=>document.getElementById(id)
 const escape=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
-export const boards=[...(SVEZIA?[]:[{id:'tour',name:'The whole road'}]),...stages.map(({id,name})=>({id,name}))]
+export const boards=[...(SVEZIA||RIVIERA?[]:[{id:'tour',name:'The whole road'}]),...stages.map(({id,name})=>({id,name}))]
 export const carName=(car,tune)=>(tune?clubsport:lineup)[car]?.name??'Car'
 export const driver=row=>row.name||'Driver '+row.id.slice(0,4)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="board-'+id+'">'+(pic?'<span class="ordinal">'+pic+'</span>':'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'

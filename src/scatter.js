@@ -2,7 +2,7 @@ import {Matrix4,Quaternion,Euler,Vector3 as V} from 'three'
 import {signPocket} from './sign-sites.js'
 import {cascadeClearing} from './falls-site.js'
 import {streamStone} from './creek.js'
-import {SVEZIA,drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
+import {SVEZIA,RIVIERA,drift,creekExtent,creekHead,creekWidth,CHUNK,TAU,blend,bridges,towns,tunnels,forests,ranges,stageAt,random,noise,groundPoint,roadPoint,mix,smooth,heading,grade,bank,clamp} from './route.js'
 
 import {cuts} from './verge-ground.js'
 import {underplant} from './underplant.js'
@@ -54,7 +54,7 @@ export function scatter(index){
   const rng=random(index*359+7878),u=(a,b)=>a+(b-a)*rng()
   const records=new Float32Array(3600*STRIDE)
   let n=0
-  const sector=stageAt(start)
+  const sector=RIVIERA?5:stageAt(start)
   const ground=sampler(),treeSites=[]
   const mat=new Matrix4(),q=new Quaternion(),e=new Euler(),dims=new V()
   function put(id,p,x,y,z,rot,bri=1,tint=1,tilt=0,roll=0,attr=0){

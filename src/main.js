@@ -298,7 +298,7 @@ export class Strada {
     if(!s.manual)s.request=0
     if(!s.competing)s.difficulty=p.difficulty
     // A special stage is closed to traffic.
-    if(SVEZIA&&globalThis.document)document.title='Avanti! · '+routeName
+    if(WORLD!=='italia'&&globalThis.document)document.title='Avanti! · '+routeName
     s.trafficEnabled=p.traffic&&!SVEZIA&&!s.racing&&!s.competing&&!s.pair
     s.updateTraffic(0)
     this.trial.show(s,p.rival)

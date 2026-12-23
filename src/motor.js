@@ -28,8 +28,16 @@ lineup[7]={name:'Vetta', year:'2026', type:'Dual-motor electric · tall coupé',
 // long-range lamps. Still rear-wheel drive.
 lineup[8]={name:'Strale Rally', year:'1983', type:'Turbocharged V6 · rally', power:325, weight:980, speed:228, grip:1.02, edge:1.03, tint:4,
   kin:2, snow:.74, design:[4,0,1]}
+// Three more. The Avanti Venom is the Falco widened and stripped for the track. The Asparta Coupe and
+// the Asparta Roadster are low electric two-seaters on one floor.
+lineup[9]={name:'Avanti Venom', year:'2026', type:'Naturally aspirated V10 · race', power:640, weight:1240, speed:318, grip:1.3, edge:1.07, tint:5,
+  kin:1, design:[2,0,0]}
+lineup[10]={name:'Asparta Coupe', year:'2026', type:'Quad-motor electric', power:1400, weight:1890, speed:350, grip:1.18, edge:1.03, tint:2,
+  kin:0, electric:true, tuned:{name:'Asparta Coupe Performance', type:'Quad-motor electric · Performance', power:1900, speed:380, grip:1.22}}
+lineup[11]={name:'Asparta Roadster', year:'2026', type:'Dual-motor electric · open', power:520, weight:1560, speed:250, grip:1.08, edge:1.03, tint:1,
+  kin:0, electric:true, tuned:{name:'Asparta Roadster Performance', type:'Dual-motor electric · Performance', power:740, speed:270, grip:1.12}}
 // Player cars in garage order.
-export const garage=[0,1,2,6,7,8]
+export const garage=[0,1,2,6,7,8,9,10,11]
 export const kinOf=id=>lineup[id]?.kin??id%3
 // The earned Clubsport tune of each car: lighter, a little more power and
 // more grip, on the same body, gearing and top speed. A car can instead

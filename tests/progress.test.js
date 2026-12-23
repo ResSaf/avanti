@@ -16,7 +16,7 @@ test('Every stage, car, tune and mode is either open from the start or unlocked 
   const rewards=achievements.flatMap(a=>a.unlocks.map(u=>u.join(':')))
   assert.equal(new Set(rewards).size,rewards.length,'no reward is given twice')
   assert.equal(new Set(achievements.map(a=>a.id)).size,achievements.length)
-  const all=[...allStages.map(s=>['stage',s.id]),...garage.map(i=>['car',i]),...garage.map(i=>['tune',i]),['mode','race'],['mode','tour'],['mode','rally']]
+  const all=[...allStages.map(s=>['stage',s.id]),...garage.map(i=>['car',i]),...garage.map(i=>['tune',i]),['mode','race'],['mode','tour'],['mode','rally'],['mode','riviera']]
   for(const item of all){
     const open=p.has(...item),need=p.needs(...item)
     assert.notEqual(open,!!need,item.join(':')+' is open or names its achievement')
@@ -51,7 +51,9 @@ test('The road from the first stage to everything unlocked',()=>{
   assert(p.has('car',0)&&p.has('stage','s5'))
   assert.deepEqual(names(p.record(stage('s4'))),['valley'])
   assert.deepEqual(names(p.record(stage('s5'))),[])
-  assert.deepEqual(names(p.record(stage('s6'))),['six'])
+  assert(!p.has('mode','riviera'))
+  assert.deepEqual(names(p.record(stage('s6'))),['six','gold'])
+  assert(p.has('mode','riviera'),'the coast stage opens the Riviera road')
   assert(['lakes','valley','coast'].every(id=>p.has('stage',id)))
   assert(!p.has('stage','climb'))
   assert.deepEqual(names(p.record(stage('coast'))),['double'])
@@ -85,6 +87,13 @@ test('The road from the first stage to everything unlocked',()=>{
   assert.deepEqual(names(p.record(stage('v2'))),['ridge'])
   assert.deepEqual(names(p.record(stage('vannas'))),['vannas'])
   assert(p.has('tune',8))
+  // The Riviera: one part opens the next, and the last opens the whole road.
+  assert(p.has('stage','r1')&&!p.has('stage','r2'))
+  assert.deepEqual(names(p.record(stage('r1'))),['corniche'])
+  assert.deepEqual(names(p.record(stage('r2'))),['undersea'])
+  assert(p.has('stage','r3')&&!p.has('stage','riviera'))
+  assert.deepEqual(names(p.record(stage('r3'))),['lume'])
+  assert(p.has('stage','riviera'))
   assert.equal(p.count,achievements.length-1)
   // All weathers: every stage and the whole road, in each of the four settings.
   for(let w=0;w<4;w++){

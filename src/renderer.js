@@ -11,6 +11,8 @@ import {LightRig,makeSky,common,surfaceFiles,fetchMaps,snapShadow} from './light
 import {loadCockpit} from './cockpit.js'
 import {habitatData,Nature} from './nature.js'
 import {loadCrinale} from './crinale.js'
+import {loadSeaway} from './seaway.js'
+import {loadNeon} from './neon.js'
 import {loadLampGlass} from './lamp-glass.js'
 import {ondaData} from './onda.js'
 import {Riva} from './riva.js'
@@ -53,7 +55,7 @@ import {loadStella} from './stella.js'
 import {loadFunivia} from './funivia.js'
 import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
-import {SVEZIA,CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
+import {SVEZIA,RIVIERA,CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
 import {absent} from './absent.js'
 
 const V=T.Vector3, M=T.Matrix4
@@ -156,12 +158,15 @@ export class Renderer {
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
     const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
-      (SVEZIA?absent():loadVillages(this.u,this.r,images)),(SVEZIA?absent():loadBridges(this.u,images)),(SVEZIA?absent():loadBasin(this.u)),loadCockpit(this.u),
-      (SVEZIA?absent():loadTunnels(this.u,images)),(SVEZIA?absent():loadFunivia(this.u)),(SVEZIA?absent():loadStella(this.u,images)),(SVEZIA?absent():loadForte(this.u,images)),loadWings(this.u),(SVEZIA?absent():loadPorto(this.u)),(SVEZIA?absent():loadIvy(this.u)),loadSprigs(this.u,habitat),(SVEZIA?absent():loadCascata(this.u)),(SVEZIA?absent():loadObservatory(this.u)),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),(SVEZIA?absent():loadCrinale(this.u)),loadLampGlass(this.u),(SVEZIA?absent():readRiva())
+      (SVEZIA?absent():loadVillages(this.u,this.r,images)),(SVEZIA||RIVIERA?absent():loadBridges(this.u,images)),(SVEZIA||RIVIERA?absent():loadBasin(this.u)),loadCockpit(this.u),
+      (SVEZIA||RIVIERA?absent():loadTunnels(this.u,images)),(SVEZIA||RIVIERA?absent():loadFunivia(this.u)),(SVEZIA||RIVIERA?absent():loadStella(this.u,images)),(SVEZIA||RIVIERA?absent():loadForte(this.u,images)),loadWings(this.u),(SVEZIA||RIVIERA?absent():loadPorto(this.u)),(SVEZIA||RIVIERA?absent():loadIvy(this.u)),loadSprigs(this.u,habitat),(SVEZIA||RIVIERA?absent():loadCascata(this.u)),(SVEZIA||RIVIERA?absent():loadObservatory(this.u)),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),(SVEZIA||RIVIERA?absent():loadCrinale(this.u)),loadLampGlass(this.u),(SVEZIA||RIVIERA?absent():readRiva())
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
     this.scene.add(crinale.root,lampGlass.root)
+    // The Riviera's own scenery: the gallery under the sea and the city at night.
+    this.riviera=RIVIERA?[loadSeaway(this.u),loadNeon(this.u)]:[]
+    for(const part of this.riviera)this.scene.add(part.root)
     this.forte=forte
     this.wings=wings
     this.porto=porto
@@ -188,7 +193,7 @@ export class Renderer {
     this.nature.density=this.view.density
     this.u.sight.value=this.view.sight
     this.landscape.configure(this.view)
-    this.riva=SVEZIA?absent():new Riva(habitat,this.u,coast)
+    this.riva=SVEZIA||RIVIERA?absent():new Riva(habitat,this.u,coast)
     this.scene.add(this.riva.root,this.nature.root,ivy.root,sprigs.root,cascade.root,understory.root)
     this.shadowCamera=new T.OrthographicCamera(-55,55,33,-33,1,238)
     this.sunCache=new SunCache()
@@ -605,6 +610,7 @@ export class Renderer {
     this.scene.updateMatrixWorld()
     const around=!!orbit||this.look.enabled||this.incident
     this.crinale.update(d,this.view,around)
+    for(const part of this.riviera)part.update(d)
     this.bridges.update(d,this.view,around)
     this.tunnels.update(d,this.view,around)
     this.nature.populate(d,this.force,around,this.cockpit.root.visible,this.camera)

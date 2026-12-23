@@ -3,7 +3,7 @@ import {lampField} from './lamp-field.js'
 import {climate} from './climate.js'
 import {materialImage} from './surface-images.js'
 import {tunnelLampColors} from './tunnels-light.js'
-import {mix,smooth,tunnels,ranges,tunnelShade} from './route.js'
+import {mix,smooth,tunnels,ranges,tunnelShade,RIVIERA,SEAWAY} from './route.js'
 
 export const surfaceFiles=['weather','chip','fields','beads','bark','schist','slate','groves','treeline.webp','luce.webp','tramonto.webp','aretes.webp']
 export async function fetchMaps(names,onLoad,images){
@@ -29,7 +29,7 @@ export class LightRig {
       shadeLastVP:U(M()), shadeLast:U(null), shadeHistory:U(0),
       probe:U(null),mirrorMap:U(null), mirrorVP:U(M()),
       terrainReach:U(new T.Vector2(930,467)),
-      clock:U(0),dusk:U(0),seaGate:U(0),waterLevel:U(0),rangeShift:U(0),
+      clock:U(0),dusk:U(0),night:U(0),seaGate:U(0),waterLevel:U(0),rangeShift:U(0),
       damp:U(1), rain:U(0), rainCloud:U(0), canopySample:U(new T.Vector2()),under:U(0), tunnelHue:U(V(.98,.90,.76)), odometer:U(0), forest:U(0), sight:U(650),
       eyePos:U(V()),playerPos:U(V()),playerDir:U(V()), brakePower:U(0),lampsOn:U(0),wind:U(0),
       lampOutput:U(lampField()),
@@ -47,17 +47,27 @@ export class LightRig {
     u.rain.value=rain
     u.damp.value=wetness
     u.rainCloud.value=cover
-    const a=this.style==='sunset'?1:this.style==='journey'?smooth(12500,23500,d):0
+    // The Riviera is always driven late: sunset on the coast, and night once the road comes up from the sea.
+    const a=RIVIERA?1:this.style==='sunset'?1:this.style==='journey'?smooth(12500,23500,d):0
+    const n=RIVIERA?smooth(SEAWAY[0]+200,SEAWAY[1]-200,d):0
+    u.night.value=n
     const az=-.536
     const h=mix(.206,.062,a)
     u.canopySample.value.set(0,0)
     u.clock.value=time%2048
     u.dusk.value=a
-    u.seaGate.value=smooth(17260,20620,d)
+    u.seaGate.value=RIVIERA?1:smooth(17260,20620,d)
     u.sun.value.set(Math.sin(az)*Math.cos(h),Math.sin(h),-Math.cos(az)*Math.cos(h))
     u.keyLight.value.set(mix(1.09,1.22,a),mix(.94,.639,a),mix(.71,.32,a))
     u.bounce.value.set(mix(.465,.378,a),mix(.495,.341,a),mix(.547,.39,a))
     u.mist.value.set(mix(.728,.803,a),mix(.805,.623,a),mix(.871,.571,a))
+    if(n>0){
+      u.keyLight.value.multiplyScalar(1-.94*n)
+      // The city throws its own coloured light back onto the street.
+      const city=smooth(8200,8700,d)
+      u.bounce.value.lerp(new T.Vector3(mix(.07,.17,city),mix(.085,.115,city),mix(.14,.23,city)),n)
+      u.mist.value.lerp(new T.Vector3(.05,.06,.11),n)
+    }
     if(cover>0){
       const k=u.keyLight.value,b=u.bounce.value,m=u.mist.value
       k.multiplyScalar(1-.933*cover)
@@ -67,7 +77,7 @@ export class LightRig {
     u.under.value=tunnelShade(d)
     u.odometer.value=d
     const tunnel=ranges(d,tunnels,281)
-    if(tunnel)u.tunnelHue.value.fromArray(tunnelLampColors[tunnels.indexOf(tunnel)])
+    if(tunnel)u.tunnelHue.value.fromArray(RIVIERA?[.62,.9,1.]:tunnelLampColors[tunnels.indexOf(tunnel)])
     u.rangeShift.value=d*.000079
   }
 }
@@ -145,7 +155,7 @@ float hash21(vec2 p){
 export const skyFunctions=/*glsl*/`
 uniform sampler2D luce,tramonto,aretes,lagoMap;
 uniform mat4 lagoVP;
-uniform float seaGate;
+uniform float seaGate,night;
 const float itau=.15915494309;
 vec3 air(vec3 d,float u){
   // Both lookup tables describe the same 3D cloud. Their channels contain
@@ -196,6 +206,8 @@ vec3 air(vec3 d,float u){
   float corona=.22*pow(s,467.)+.243*pow(s,1968.);
   color+=mix(vec3(1.,.942,.844),vec3(1.,.807,.461),dusk)*
     (corona+disc*.652)*(1.-rainCloud)*(.801+.199*(1.-volume.r));
+  // After dark only a band of afterglow is left low in the west.
+  color=mix(color,color*vec3(.05,.058,.1)+vec3(.006,.009,.022)+vec3(.21,.07,.05)*exp(-height*9.)*s4,night);
   return color;
 }
 vec3 mountain(vec3 d,float u,float angle,vec3 sky){
@@ -237,7 +249,7 @@ vec3 mountain(vec3 d,float u,float angle,vec3 sky){
   ridge=mix(ridge,mist,.81*rainCloud);
   ridge=mix(ridge,mist*.784+.082*warm,sea*.37);
   vec3 c=mix(sky,ridge,mountain.a);
-  return c;
+  return mix(c,c*vec3(.05,.06,.1)+vec3(.004,.006,.014),night);
 }
 vec3 atmosphere(vec3 d){
   float u=atan(d.x,-d.z)*itau+.5;

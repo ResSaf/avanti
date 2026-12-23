@@ -805,7 +805,7 @@ test('A new player starts in the Strale with two stages, sees what opens the res
   assert.equal(s.carId,2)
   assert.equal(a.progress.count,0)
   a.action('pause')
-  assert.match(m.root.querySelector('[data-action="awards"]').textContent,/0 \/ 21/)
+  assert.match(m.root.querySelector('[data-action="awards"]').textContent,/0 \/ 25/)
   assert.equal(m.root.querySelector('[data-action="race"]'),null)
   assert.match(m.root.textContent,/Road race.*Drive all six sectors of the road in free drive/)
   // Locked actions do nothing, whether clicked or sent directly.
@@ -850,7 +850,7 @@ test('A new player starts in the Strale with two stages, sees what opens the res
   // Achievements page lists all sixteen with two earned, and it all survives a reload.
   m.close();a.action('pause')
   await m.act('awards')
-  assert.equal(m.root.querySelectorAll('.award').length,21)
+  assert.equal(m.root.querySelectorAll('.award').length,25)
   assert.equal(m.root.querySelectorAll('.award.done').length,2)
   const again=new Strada()
   assert.equal(again.progress.count,2)

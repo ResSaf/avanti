@@ -16,8 +16,13 @@ const svezia=[
   ...worldSections.svezia.map((v,i)=>({id:'v'+(i+1),name:v.name,note:v.label,from:i,to:i+1,world:'svezia'})),
   {id:'vannas',name:'Vännäs',note:'The whole special stage',from:0,to:2,world:'svezia'}
 ]
+// The Riviera: its three parts, and the whole road from the corniche to the harbour.
+const riviera=[
+  ...worldSections.riviera.map((v,i)=>({id:'r'+(i+1),name:v.name,note:v.label,from:i,to:i+1,world:'riviera'})),
+  {id:'riviera',name:'Riviera',note:'The whole road',from:0,to:3,world:'riviera'}
+]
 // Every stage has a record to keep. Only the ones of the world on screen can be driven.
-export const allStages=[...italia,...svezia]
+export const allStages=[...italia,...svezia,...riviera]
 export const stages=allStages.filter(stage=>stage.world===WORLD)
 const byId=new Map(allStages.map(stage=>[stage.id,stage]))
 export const stageById=id=>byId.get(id)||null

@@ -35,6 +35,18 @@ setup[7]={wb:3.02,radius:.402,front:.495,height:.512,inertia:2.08,drive:.45,
 setup[8]={wb:2.49,radius:.334,front:.47,height:.548,inertia:1.38,drive:0,
   nose:2.215,tail:2.208,redline:8200,gears:[62,98,138,182,228],
   corner:10.1,aero:.00006,delivery:.07,spring:.8,brakes:.66,lock:.6,boost:1}
+// The Avanti Venom: the Falco's layout with slicks, stiffer springs and far more wing.
+setup[9]={wb:2.77,radius:.364,front:.44,height:.385,inertia:1.5,drive:0,
+  nose:2.305,tail:2.36,redline:8850,gears:[84,124,168,212,254,290,320],
+  corner:13.8,aero:.00027,delivery:.068,spring:1.28,brakes:.64,lock:.43,boost:.969}
+// The Asparta Coupe: four motors, a low battery floor and a short, stiff chassis.
+setup[10]={wb:2.74,radius:.372,front:.478,height:.352,inertia:1.72,drive:.5,
+  nose:2.3,tail:2.37,redline:7850,gears:[372],
+  corner:12.3,aero:.00017,delivery:.026,spring:1.14,brakes:.622,lock:.448,boost:1,launch:.96}
+// The Asparta Roadster: the same floor with two motors and softer springs, driven mostly from the rear.
+setup[11]={wb:2.74,radius:.372,front:.474,height:.37,inertia:1.6,drive:.3,
+  nose:2.3,tail:2.37,redline:7850,gears:[268],
+  corner:11.2,aero:.00011,delivery:.028,spring:1.0,brakes:.61,lock:.46,boost:1,launch:.84}
 
 export function setRatio(s,snap){
   const cfg=setup[s.carId]

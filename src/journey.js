@@ -1,6 +1,6 @@
-import {LENGTH,SVEZIA} from './route.js'
+import {LENGTH,SVEZIA,RIVIERA} from './route.js'
 
-const key=SVEZIA?'avanti-vannas-road-bookmark':'strada-passo-sera-road-bookmark'
+const key=SVEZIA?'avanti-vannas-road-bookmark':RIVIERA?'avanti-riviera-road-bookmark':'strada-passo-sera-road-bookmark'
 const valid=d=>Number.isInteger(d)&&d>=100&&d<LENGTH-40
 
 // A free-drive bookmark is a position on the road, never a timed run or a

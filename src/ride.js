@@ -11,6 +11,9 @@ const skimStart=[33,30.5,34]
 skimStart[6]=31.5
 skimStart[7]=32.5
 skimStart[8]=34
+skimStart[9]=36
+skimStart[10]=35
+skimStart[11]=33.5
 
 // Match the STR1 hub coordinates and the additional 34 mm wet tread offset
 // in contact-trails. These positions are relative to the body origin, which
@@ -21,6 +24,8 @@ const patches=[
 patches[6]={x:Math.fround(.847)+.034,f:Math.fround(-1.407),r:Math.fround(1.543)}
 patches[7]={x:Math.fround(.847)+.034,f:Math.fround(-1.442),r:Math.fround(1.578)}
 patches[8]={x:Math.fround(.86)+.034,f:Math.fround(-1.177),r:Math.fround(1.313)}
+patches[9]={x:Math.fround(.915)+.034,f:Math.fround(-1.317),r:Math.fround(1.453)}
+patches[10]=patches[11]={x:Math.fround(.885)+.034,f:Math.fround(-1.302),r:Math.fround(1.438)}
 
 function wheel(x,z){
   return {x,z,d:0,l:0,load:0,grip:1,shoulder:0,paint:0,puddle:0,film:0,

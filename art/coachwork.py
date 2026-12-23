@@ -36,7 +36,7 @@ bpy.context.preferences.filepaths.save_version = 0
 scene.unit_settings.system='METRIC'
 scene.name='Verona · Coachworks'
 
-MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente','Vetta','Strale Rally','Circuit racer','Hypercar','Roadster')
+MODELS = ('Corsa 6S','Falco R','Strale 82','Corrente','Vetta','Strale Rally','Avanti Venom','Asparta Coupe','Asparta Roadster')
 LACQUER = ('Meteor grey','Vermilion','Lagoon green','Glacier white','Slate blue','Rally white','Race yellow','Night violet','Signal red')
 FILES = (0,1,2,6,7,8,9,10,11)  # 3 to 5 are the local traffic bodies from viaggio.py
 material_cache = {}
@@ -1024,6 +1024,7 @@ GLYPHS={
     'T':(((0,1),(1,1)),((.5,1),(.5,0))),
     'L':(((0,1),(0,0),(1,0)),),
     'I':(((.5,1),(.5,0)),),
+    'M':(((0,0),(0,1),(.5,.36),(1,1),(1,0)),),
     'U':(((0,1),(0,.215),(.035,.112),(.158,.033),(.345,0),(.654,0),(.842,.033),(.965,.112),(1,.215),(1,1)),),
     'B':(((0,0),(0,1),(.749,1),(.888,.965),(.953,.89),(.953,.64),(.885,.558),(.767,.51),(0,.51)),((.772,.511),(.899,.478),(1,.381),(1,.117),(.93,.04),(.777,0),(0,0))),
     'G':(((1,.752),(1,.855),(.943,.938),(.82,.985),(.73,1),(.27,1),(.128,.978),(.042,.91),(0,.79),(0,.21),(.042,.09),(.128,.022),(.27,0),(.73,0),(.82,.015),(.943,.062),(1,.145),(1,.45),(.592,.45)),),
@@ -1245,11 +1246,11 @@ def corsaLights():
                  lambda q,v:reverse(x+q,v,.0117),PIANO,rev=s<0)
     if lod:
         legend('22 · Casting','VERONA',lambda x,z,d:lens(x,z,.029+d),0,.678,.0255,.046,.099,.0068,IVORY)
-        legend('22 · Designation',{3:'CORRENTE',4:'VETTA'}.get(model,'VERONA') if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z+high,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
+        legend('22 · Designation',{3:'CORRENTE',4:'VETTA'}.get(model,'ASPARTA') if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z+high,.016),-.054 if car!=3 else 0,.563,.027,.034,.047,.0062,ALLOY,.35)
         if car!=3:legend('22 · Displacement','6S',lambda x,z,d:onEnd(-1,x,z,.016),.118,.563,.033,.038,.046,.0074,IVORY,.39)
     else:
         legend('22 · Rear casting  /  Verona','VERONA',lambda x,z,d:lens(x,z,.009+d),0,.679,.0255,.046,.099,.0058,IVORY,raised=True)
-        legend('22 · Type designation  /  Corsa',{3:'CORRENTE',4:'VETTA'}.get(model,'VERONA') if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054 if car!=3 else 0,.563,.027,.034,.047,.0052,ALLOY,.35,True)
+        legend('22 · Type designation  /  Corsa',{3:'CORRENTE',4:'VETTA'}.get(model,'ASPARTA') if car==3 else 'CORSA',lambda x,z,d:onEnd(-1,x,z,.005+d),-.054 if car!=3 else 0,.563,.027,.034,.047,.0052,ALLOY,.35,True)
         if car!=3:legend('22 · Type designation  /  6S','6S',lambda x,z,d:onEnd(-1,x,z,.005+d),.118,.563,.033,.038,.046,.0064,IVORY,.39,True)
 
 
@@ -2106,9 +2107,13 @@ def falcoTail():
             grid('51 · Falco  /  prism break',[-.001,.001],[-.004,.003],
                  lambda u,v:lamp(x+u-.34*v,z+v,.0374),STEEL,rev=s<0)
     legend('52 · Falco  /  rear casting','VERONA',lambda x,z,d:ribbon(x,z,.034+d),0,.687,.025,.041,.087,.0056,IVORY,raised=not lod)
+    if lod and model==6:
+        legend('52 · Venom  /  type','VENOM',lambda x,z,d:onEnd(-1,x,z,.015),0,.549,.03,.042,.054,.006,IVORY,.39)
     if lod and model!=6:
         legend('52 · Falco  /  type','FALCO',lambda x,z,d:onEnd(-1,x,z,.015),-.045,.549,.03,.042,.054,.006,IVORY,.39)
         legend('52 · Falco  /  R','R',lambda x,z,d:onEnd(-1,x,z,.015),.139,.551,.039,.055,.06,.008,RED,.44)
+    if not lod and model==6:
+        legend('52 · Venom  /  type','VENOM',lambda x,z,d:onEnd(-1,x,z,.007+d),0,.549,.03,.042,.054,.006,IVORY,.39,True)
     if not lod and model!=6:
         legend('52 · Falco  /  type','FALCO',lambda x,z,d:onEnd(-1,x,z,.007+d),-.045,.549,.03,.042,.054,.006,IVORY,.39,True)
         legend('52 · Falco  /  badge backing','R',lambda x,z,d:onEnd(-1,x,z,.006+d),.137,.549,.039,.055,.06,.012,PIANO,.44,True)

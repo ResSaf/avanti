@@ -15,6 +15,10 @@ export const brakeSets=[
 brakeSets[6]={front:5600,rear:4800,skin:.172,link:290,duct:.92,area:.094,soft:470,hot:735,loss:.47}
 // The rally car: small, well ducted discs that are rarely asked for much on snow.
 brakeSets[8]={front:3220,rear:2900,skin:.132,link:172,duct:1.1,area:.061,soft:395,hot:623,loss:.533}
+// The racer's carbon discs, and the two new electric cars on the Corrente's pattern.
+brakeSets[9]={front:5400,rear:4800,skin:.175,link:330,duct:1.4,area:.094,soft:560,hot:840,loss:.4}
+brakeSets[10]={front:5900,rear:5100,skin:.176,link:300,duct:1.05,area:.097,soft:500,hot:770,loss:.45}
+brakeSets[11]={front:5000,rear:4300,skin:.16,link:270,duct:.95,area:.088,soft:460,hot:725,loss:.48}
 brakeSets[7]={front:6100,rear:5200,skin:.178,link:300,duct:.9,area:.098,soft:470,hot:735,loss:.47}
 
 function ambient(s,height,shade){

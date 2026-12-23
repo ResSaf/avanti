@@ -114,7 +114,7 @@ test('Bad submissions and requests are refused',async t=>{
   const ghost=pack(drive('s1',100))
   assert.equal((await send({op:'submit',stage:'s1',car:2,tune:0,ghost})).status,400,'no profile')
   assert.equal((await send({op:'submit',stage:'s1',code:'AAAAAAAAAAAA',car:2,tune:0,ghost})).status,404)
-  assert.equal((await send({op:'submit',stage:'s1',code,car:9,tune:0,ghost})).status,400)
+  assert.equal((await send({op:'submit',stage:'s1',code,car:12,tune:0,ghost})).status,400)
   assert.equal((await send({op:'submit',stage:'s1',code,car:2,tune:2,ghost})).status,400)
   assert.equal((await send({op:'submit',stage:'zz',code,car:2,tune:0,ghost})).status,400)
   assert.equal((await send({op:'submit',stage:'s2',code,car:2,tune:0,ghost})).status,422)

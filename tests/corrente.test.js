@@ -34,10 +34,10 @@ function launch(car,tune,check){
 }
 
 test('The garage lists the Corrente after the three originals, outside the traffic numbers',()=>{
-  assert.deepEqual(garage,[0,1,2,6,7,8])
+  assert.deepEqual(garage,[0,1,2,6,7,8,9,10,11])
   for(const id of garage)assert(lineup[id]&&setup[id]&&clubsport[id],'car '+id+' is complete')
   assert.equal(lineup[3],undefined)
-  assert.deepEqual(garage.map(kinOf),[0,1,2,0,0,2])
+  assert.deepEqual(garage.map(kinOf),[0,1,2,0,0,2,1,0,0])
   // Traffic bodies 3 to 5 still follow the three original chassis.
   assert.deepEqual([3,4,5].map(kinOf),[0,1,2])
   const car=lineup[CORRENTE]
@@ -62,7 +62,7 @@ test('Its full and light models match the chassis the physics uses and inherit t
   assert(full.body.attributes.position.count>lite.body.attributes.position.count*3)
   // The traffic fleet keeps its six bodies. The Corrente loads beside it.
   assert.equal(fleet.length,6)
-  assert.deepEqual(later.map(([id,model])=>[id,model.lite,model.variant]),[[CORRENTE,true,CORRENTE],[7,true,7],[8,true,8]])
+  assert.deepEqual(later.map(([id,model])=>[id,model.lite,model.variant]),[[CORRENTE,true,CORRENTE],[7,true,7],[8,true,8],[9,true,9],[10,true,10],[11,true,11]])
 })
 test('Two motors pull from rest on one ratio, with nothing to shift and no idle',()=>{
   const run=launch(CORRENTE,0,s=>{

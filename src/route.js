@@ -5,8 +5,15 @@ export const mix=lerp
 export const TAU=Math.PI*2
 // Three worlds share the engine. The page is built for one of them: the choice is read once, before the
 // road tables are made, and changing it reloads the page.
+// A background worker has no address bar and no storage of its own, so the page hands it the choice in
+// its name. Without that the worker would lay the Italian road under every other world.
+export const workerName=world=>'avanti-'+world
 export const WORLD=(()=>{
   try{
+    if(typeof WorkerGlobalScope!=='undefined'&&globalThis instanceof WorkerGlobalScope){
+      const named=String(globalThis.name||'').replace(/^avanti-/,'')
+      return named==='svezia'||named==='riviera'?named:'italia'
+    }
     const asked=new URLSearchParams(globalThis.location?.search||'').get('world')
     const kept=asked||globalThis.AVANTI_WORLD||globalThis.localStorage?.getItem('avanti.world')
     return kept==='svezia'||kept==='riviera'?kept:'italia'

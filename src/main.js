@@ -191,6 +191,8 @@ export class Strada {
   installStudio(){
     const g=this.game,s=this.state
     g.scale=1;g.nature.density=1;g.resize()
+    // The test page can reach the game, to compare what the scenery worker built with the road itself.
+    window.game=g
     window.show=(d=0,style='afternoon',view=0,orb=null,l=1.38)=>{
       s.select(g.car.data.variant??g.car.data.id)
       s.weather=g.rig.weather

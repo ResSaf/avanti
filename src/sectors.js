@@ -1,6 +1,6 @@
-import {STAGE,SVEZIA,sections,timeStr} from './route.js'
+import {STAGE,SVEZIA,RIVIERA,sections,timeStr} from './route.js'
 
-const key=SVEZIA?'avanti-vannas-sectors-1':'strada-passo-sera-sectors-1'
+const key=SVEZIA?'avanti-vannas-sectors-1':RIVIERA?'avanti-riviera-sectors-1':'strada-passo-sera-sectors-1'
 const full=sections.length
 const clean=x=>Number.isFinite(x)&&x>0&&x<1e6
 const speed=(v,imperial)=>Math.round(v*(imperial?.621371:1))+(imperial?' mph':' km/h')

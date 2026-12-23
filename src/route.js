@@ -3,21 +3,28 @@ import * as svezia from './svezia-road.js'
 export const {clamp,lerp}=MathUtils
 export const mix=lerp
 export const TAU=Math.PI*2
-// Two worlds share the engine. The page is built for one of them: the choice is read once, before the
+// Three worlds share the engine. The page is built for one of them: the choice is read once, before the
 // road tables are made, and changing it reloads the page.
 export const WORLD=(()=>{
   try{
     const asked=new URLSearchParams(globalThis.location?.search||'').get('world')
     const kept=asked||globalThis.AVANTI_WORLD||globalThis.localStorage?.getItem('avanti.world')
-    return kept==='svezia'?'svezia':'italia'
+    return kept==='svezia'||kept==='riviera'?kept:'italia'
   }catch{return 'italia'}
 })()
-export const SVEZIA=WORLD==='svezia'
-export const LENGTH=SVEZIA?svezia.stage*2:24000, STAGE=SVEZIA?svezia.stage:4000, CHUNK=80, PAVE=4.25, RAIL=4.68
+export const SVEZIA=WORLD==='svezia', RIVIERA=WORLD==='riviera'
+// The Riviera is one road from start to finish: a sunset coast, a glass gallery under the sea, a city at night.
+export const SEAWAY=[4600,6000]
+export const LENGTH=SVEZIA?svezia.stage*2:RIVIERA?12000:24000, STAGE=SVEZIA?svezia.stage:4000, CHUNK=80, PAVE=4.25, RAIL=4.68
 export const worldSections={
   svezia:[
     {name:svezia.names[0],label:'Snow forest',start:0},
     {name:svezia.names[1],label:'Over the ridge',start:svezia.stage}
+  ],
+  riviera:[
+    {name:'Corniche d’Oro',label:'Sunset coast',start:0},
+    {name:'Galleria del Mare',label:'Under the sea',start:4000},
+    {name:'Baia Luminosa',label:'City at night',start:8000}
   ],
   italia:[
   {name:'Lago di Sera',label:'Lakeside',start:0},
@@ -29,13 +36,13 @@ export const worldSections={
 ]
 }
 export const sections=worldSections[WORLD]
-export const routeName=SVEZIA?'Vännäs':'Passo Sera'
-export const finishName=SVEZIA?'Kallhöge':'Punta Stella'
-export const tunnels=SVEZIA?[]:[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
-export const bridges=SVEZIA?[]:[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]
-export const towns=SVEZIA?[]:[[2096,2392],[3248,3520],[7792,8544],[9632,9920],[10720,11112],[12128,12400],[15304,15648],[18640,18840],[21456,21920],[23232,23472]]
-export const creeks=SVEZIA?[]:[[3720,4676],[4968,5264]]
-export const forests=SVEZIA?[[-400,LENGTH+400]]:[[185,593],[1100,1440],[1730,1920],[2512,2776],[3696,5312],[5528,5856],[6224,7056],[7384,7624],[9440,9592],[11592,11960],[12600,12880],[13296,13904],[15016,15208],[15920,16200],[18360,18592],[19360,19648],[22064,22416]]
+export const routeName=SVEZIA?'Vännäs':RIVIERA?'Riviera':'Passo Sera'
+export const finishName=SVEZIA?'Kallhöge':RIVIERA?'Porto Lume':'Punta Stella'
+export const tunnels=SVEZIA?[]:RIVIERA?[SEAWAY]:[[1472,1648],[5352,5512],[7112,7352],[10400,10560],[12912,13128],[14800,14944],[16312,16720],[19040,19144],[21136,21336],[22960,23152]]
+export const bridges=SVEZIA||RIVIERA?[]:[[712,1032],[2896,3128],[5896,6080],[8936,9312],[11304,11576],[14104,14456],[17832,18144],[19712,19928],[20600,20976],[22520,22704],[23592,23792]]
+export const towns=SVEZIA?[]:RIVIERA?[[8500,9420],[9560,10480],[10620,11560]]:[[2096,2392],[3248,3520],[7792,8544],[9632,9920],[10720,11112],[12128,12400],[15304,15648],[18640,18840],[21456,21920],[23232,23472]]
+export const creeks=SVEZIA||RIVIERA?[]:[[3720,4676],[4968,5264]]
+export const forests=SVEZIA?[[-400,LENGTH+400]]:RIVIERA?[[1250,1780],[3300,4150],[6700,7500]]:[[185,593],[1100,1440],[1730,1920],[2512,2776],[3696,5312],[5528,5856],[6224,7056],[7384,7624],[9440,9592],[11592,11960],[12600,12880],[13296,13904],[15016,15208],[15920,16200],[18360,18592],[19360,19648],[22064,22416]]
 export const ranges=(d,arr,pad=0)=>{
   for(let i=0;i<arr.length;i++){
     const a=arr[i]
@@ -81,7 +88,10 @@ export function timeStr(t){
 const pad=1600, size=LENGTH+pad*2+10
 const X=new Float64Array(size), Z=new Float64Array(size), Y=new Float64Array(size),
       A=new Float64Array(size), K=new Float64Array(size), S=new Float64Array(size), B=new Float64Array(size)
-const elevation=SVEZIA?svezia.heights:[
+const elevation=SVEZIA?svezia.heights:RIVIERA?[
+  [-1700,34],[-200,31],[0,30],[520,44],[1150,58],[1700,47],[2300,24],[2900,31],[3500,43],[4100,36],[4450,19],[4600,10],
+  [4950,-15],[5300,-16],[5650,-15],[6000,10],[6250,21],[6800,33],[7400,27],[8000,17],[8500,11],[9400,9],[10500,12],[11500,9],[12000,10],[13700,12]
+]:[
   [-1700,48],[-200,68],[0,62],[181,55],[530,61],[1130,85],[1600,67],[2270,34],[2690,25],[2970,39],[3500,20],[4040,38],
   [4700,71],[4960,68],[5540,95],[5910,121],[6400,99],[6760,103],[7350,57],[7800,26],[8400,11],[8750,24],[9170,29],[9610,18],[10106,36],[10740,62],[11060,65],[11450,88],[11720,79],[12410,117],
   [13190,174],[13600,185],[14180,217],[14600,198],[15500,267],[15940,289],[16380,322],[16700,338],[17440,354],[18000,326],[18300,301],[18880,278],[19400,242],[19770,214],[20100,222],[20600,184],[21030,163],[21440,135],[22040,119],[22540,83],[23010,75],[23400,47],[23870,58],[24180,65],[25700,72]
@@ -94,13 +104,15 @@ function sampleSpline(points,d,i){
 }
 const initHeading=[[-1700,0],[-440,-.16],[-189,.31],[-76,-.028],[-12,-.009],[5,.007],[73,.395],[105,.48],[190,-.281],[235,-.336],[317,.385],[376,.416],[468,-.174],[552,-.465],[661,.199],[721,.192],[851,-.354],[999,-.196]]
 function buildPath(){
-  const nodes=SVEZIA?svezia.headings:initHeading.slice()
-  const rng=random(0xd66e21)
-  let d=999,a=-.196
+  const nodes=SVEZIA?svezia.headings:RIVIERA?[[-1700,0],[-300,.05],[-40,0],[40,0],[150,.22]]:initHeading.slice()
+  const rng=random(RIVIERA?0x51a7c3:0xd66e21)
+  let d=RIVIERA?150:999,a=RIVIERA?.22:-.196
   while(!SVEZIA&&d<LENGTH+pad+20){
     const sec=stageAt(d)
-    const twist=[.9,.93,.84,1.04,1.16,.90][sec]
-    const b=rng()>.73?a*.48+(rng()-.5)*.51:-Math.sign(a||1)*(.15+rng()*.57)*twist
+    // Under the sea and through the city the road runs in long, open curves.
+    const calm=RIVIERA?(d>SEAWAY[0]-150&&d<SEAWAY[1]+100?.3:d>8300?.42:1):1
+    const twist=[.9,.93,.84,1.04,1.16,.90][sec]*calm
+    const b=rng()>.73?(a*.48+(rng()-.5)*.51)*calm:-Math.sign(a||1)*(.15+rng()*.57)*twist
     const span=Math.max(Math.abs(a-b)*[118,107,132,100,86,111][sec],(74+rng()**2*125)/twist)
     d+=span
     nodes.push([d,b]);a=b
@@ -115,7 +127,7 @@ function buildPath(){
     while(d>nodes[gi+1][0])gi++
     while(d>elevation[hi+1][0])hi++
     A[i]=sampleSpline(nodes,d,gi)
-    Y[i]=sampleSpline(elevation,d,hi)+(SVEZIA?0:1.55*Math.sin(.019*d+.16)+.8*Math.sin(.0083*d+.51)+.117*Math.sin(d*.047))
+    Y[i]=sampleSpline(elevation,d,hi)+(SVEZIA?0:(RIVIERA?.45:1)*(1.55*Math.sin(.019*d+.16)+.8*Math.sin(.0083*d+.51)+.117*Math.sin(d*.047)))
     if(i>0){
       const theta=(A[i-1]+A[i])*.5
       const len=Math.sqrt(1-(Y[i]-Y[i-1])**2)

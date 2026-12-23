@@ -38,7 +38,7 @@ const pack=bytes=>Buffer.from(bytes).toString('base64')
 test('The server knows the same stages as the game',()=>{
   assert.deepEqual(Object.keys(served).sort(),['tour',...allStages.map(s=>s.id)].sort())
   // A stage on the Swedish road also names its road, so its drives are measured against that length.
-  for(const stage of allStages)assert.deepEqual(served[stage.id],stage.world==='svezia'?[stage.from,stage.to,'svezia']:[stage.from,stage.to])
+  for(const stage of allStages)assert.deepEqual(served[stage.id],stage.world!=='italia'?[stage.from,stage.to,stage.world]:[stage.from,stage.to])
   assert.deepEqual(served.tour,[0,6])
 })
 test('Only a complete, plausible drive of the right stage and car gives a time',()=>{

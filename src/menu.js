@@ -7,7 +7,7 @@ import {apertures,focusLabels,cabinFocus} from './lens.js'
 import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-views.js'
 import {OrbitGesture} from './orbit.js'
 import {lookouts} from './lookouts.js'
-import {sections,LENGTH,STAGE,SVEZIA,routeName,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
+import {sections,LENGTH,STAGE,SVEZIA,RIVIERA,WORLD,routeName,bridges,tunnels,altitude,clamp,timeStr,finishName} from './route.js'
 import {lineup,colours,garage} from './motor.js'
 import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
@@ -218,20 +218,20 @@ export class Menu {
         (saved?row('bookmarkNow','Resume last drive','pin',km(saved/1000)):'')+
         row('garage','Car','car',car.name)+
         row('trial',SVEZIA?'Special stages':'Time trial','timer')+
-        (SVEZIA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+
+        (SVEZIA||RIVIERA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+
         (this.app.duo.online?row('lobby','Private drive','duo'):'')+
         row('radio','Music','music',this.app.radio.label)+
-        (SVEZIA?row('world','Back to Italy','flag','Passo Sera'):gate('mode','rally','Rally Sweden',row('world','Rally Sweden','flag','Vännäs · snow')))+
+        row('worlds','Roads','flag',routeName)+
         row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+
         row('settings','Settings','tune')+row('controls','Controls','controls')+'</nav>'
       footer=hints(['select','Select','Enter'])
     }
     if(this.page==='pause'){
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
-        (s.racing||SVEZIA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':SVEZIA?'Special stages':'Time trial','timer')
+        (s.racing||SVEZIA||RIVIERA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':SVEZIA?'Special stages':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
-        (event||s.pair?'':SVEZIA?row('world','Back to Italy','flag','Passo Sera'):gate('mode','rally','Rally Sweden',row('world','Rally Sweden','flag','Vännäs · snow')))+
+        (event||s.pair?'':row('worlds','Roads','flag',routeName))+
         row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
@@ -303,7 +303,7 @@ export class Menu {
     }
     if(this.page==='route'){
       body='<div class="stack"><div class="kicker">'+routeName+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><canvas id="routeMap" width="932" height="224"></canvas>'+bookmark+
-       (event||SVEZIA?'':row('lookouts','Scenic starts','view',icon('arrow',15)))+
+       (event||SVEZIA||RIVIERA?'':row('lookouts','Scenic starts','view',icon('arrow',15)))+
        sections.map((v,i)=>row('sector-'+i,v.name,'#0'+(i+1),km(i*STAGE/1000))).join('')+
        '<p class="detail">'+(event?'Finish or leave the event to start from a different section.':'Choose a section to start a new drive there.')+'</p></div>'
       footer=backHint
@@ -328,7 +328,7 @@ export class Menu {
       const bronze=stage=>{const t=medalTime(this.app.trial.paceFor(stage),1);return progress.medal(stage.id)||!t?'':'<span class="aim">Bronze '+timeStr(t)+'</span> &nbsp; '}
       body='<div class="stack">'+row('board','Leaderboards','chequers',icon('arrow',15))+'<div class="detail">Pick a stage. The clock starts on throttle and stops at the sector line. Bronze is within a fifth of the pace car’s time, silver within a tenth, and gold beats it.</div>'+(SVEZIA?'<div class="detail">Vännäs is a special stage of Rally Sweden. Road © OpenStreetMap contributors, ODbL. Heights: Markhöjdmodell © Lantmäteriet, CC BY 4.0. Stage survey by Simon Aunér.</div>':'')+'<br>'+
         stages.map((stage,i)=>gate('stage',stage.id,stage.name,row('stage-'+stage.id,stage.name,'#'+String(i+1).padStart(2,'0'),bronze(stage)+medal(stage.id)+km(stageLength(stage)/1000)+' &nbsp; '+time(book.best(stage))))).join('')+
-        (SVEZIA?'':gate('mode','tour','The whole road',row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best))))+
+        (SVEZIA||RIVIERA?'':gate('mode','tour','The whole road',row('tour','The whole road','flag',km(24)+' &nbsp; '+time(p.best))))+
         row('back','Back','left')+'</div>'
       footer=backHint
     }
@@ -369,6 +369,16 @@ export class Menu {
     if(this.page==='standings'){
       body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
         raceTable(s,p)+row('back','Back','left')+'</div>'
+      footer=backHint
+    }
+    if(this.page==='worlds'){
+      // Three roads share the garage. Choosing another one builds the page again for it.
+      const here=(id,label,note)=>WORLD===id?'<button class="row" data-action="back">'+icon('flag')+'<span>'+label+'</span><span class="end">You are here</span></button>':row('world-'+id,label,'flag',note)
+      body='<div class="stack"><div class="subhead">Roads</div>'+
+        here('italia','Passo Sera','Italy · lake to lighthouse')+
+        (WORLD==='riviera'?here('riviera','Riviera',''):gate('mode','riviera','Riviera',here('riviera','Riviera','Sunset · sea gallery · city at night')))+
+        (WORLD==='svezia'?here('svezia','Rally Sweden',''):gate('mode','rally','Rally Sweden',here('svezia','Rally Sweden','Vännäs · snow')))+
+        row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='quit'){
@@ -674,10 +684,14 @@ export class Menu {
       this.choice=Number(name.slice(7));this.go('travel');return
     }
     if(name==='trialNow'){app.restart(0,'trial');return}
-    if(name==='world'){
-      if(!SVEZIA&&!app.progress.has('mode','rally'))return
+    if(name==='worlds'){this.go('worlds');return}
+    if(name.startsWith('world-')){
+      const to=name.slice(6)
+      if(to===WORLD||!['italia','svezia','riviera'].includes(to))return
+      if(to==='svezia'&&!app.progress.has('mode','rally'))return
+      if(to==='riviera'&&!app.progress.has('mode','riviera'))return
       // Each road is its own world: remember the choice and build the page again for it.
-      try{localStorage.setItem('avanti.world',SVEZIA?'italia':'svezia')}catch{}
+      try{localStorage.setItem('avanti.world',to)}catch{}
       const url=new URL(location.href)
       url.searchParams.delete('world')
       location.replace(url)

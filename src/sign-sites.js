@@ -1,6 +1,6 @@
 // Passo Sera route survey. Distances are even so each fixture belongs to
 // exactly one road strip, including at a streaming boundary.
-import {SVEZIA,LENGTH,STAGE,roadPoint,curve,heading,bridges,towns,tunnels,altitude,terrainHeight,ranges,clamp} from './route.js'
+import {SVEZIA,RIVIERA,LENGTH,STAGE,roadPoint,curve,heading,bridges,towns,tunnels,altitude,terrainHeight,ranges,clamp} from './route.js'
 import {socketHeight} from './verge-ground.js'
 import {shortRun,tunnelCell} from './sign-layout.js'
 
@@ -97,10 +97,10 @@ function survey(){
     }
   }
   // A special stage carries no town boards or speed limits, only the arrows on its corners.
-  if(!SVEZIA)for(let i=1;i<=6;i++)townBoard(i)
+  if(!SVEZIA&&!RIVIERA)for(let i=1;i<=6;i++)townBoard(i)
   // Advance warnings identify a real sequence of bends. The inset at the
   // lakeside start is deliberately on the approach to the first S curve.
-  if(!SVEZIA)place(12,1,'warning',2,6)
+  if(!SVEZIA&&!RIVIERA)place(12,1,'warning',2,6)
   let last=12,lastRock=-Infinity,limit=0,posted=-Infinity
   for(let sample=104;!SVEZIA&&sample<LENGTH-176;sample+=2){
     if(sample-last<275)continue

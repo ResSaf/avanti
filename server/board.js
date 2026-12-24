@@ -27,15 +27,17 @@ export const cars={
 }
 // On the snow of the Swedish road the tyres hold a fraction of that: the rally car more than the rest.
 export const snow=car=>car===8?.74:.6
-// What a car cannot do, each with a wide margin: exceed its top speed by an eighth (the physics
-// holds it to its top speed), pull away from rest or gain speed harder than 2.5 g, or corner a
-// third harder than its tyres and downforce allow at that speed, plus 0.3 g for a banked road.
-// A wall or a reset breaks the last two for a moment in an honest drive, so they are allowed
-// for a small share of the road driven. The share is of distance, not time, so that taking
-// the tight corners flat out does not make them count for less.
-const OVER=1.125, LAUNCH=25, HEADSTART=15, GAIN=25, SHARE=.02
+// What a car cannot do, each with a generous margin so that a brilliant drive is never turned
+// away: exceed its top speed by 15 % (the physics holds it to its top speed), pull away from rest
+// or gain speed harder than 3 g, or corner 60 % harder than its tyres and downforce allow at that
+// speed, plus 0.4 g for a banked road.
+// A wall or a reset breaks the last two for a moment in an honest drive, so a break is allowed
+// when it is over within half a second, and for a small share of the road driven in all. A
+// whole corner taken faster than the car can hold lasts longer than that and is refused. The
+// share is of distance, not time, so that speed does not make a corner count for less.
+const OVER=1.15, LAUNCH=30, HEADSTART=20, GAIN=30, SHARE=.04, MOMENT=6
 // Tyre grip on a dry road with the driving aids on, as in src/chassis.js.
-const TYRE=1.274*1.065, MARGIN=1.35, BANK=3
+const TYRE=1.274*1.065, MARGIN=1.6, BANK=4
 // The game records twelve samples a second, fewer on a very long drive.
 const RATE=12
 function unpack(text){
@@ -86,7 +88,7 @@ export function measure(u,id,car,tune=1,strict=true){
   const T=turnOf(world)
   // The car's own path over the ground: speed and direction of each step between two samples.
   const steps=[],corners=[],gains=[]
-  let last=at(0),moving=0,broken=0
+  let last=at(0),moving=0,broken=0,streak=0,longest=0
   if(last.t!==0||last.d!==from)return 0
   for(let i=1;i<n;i++){
     const p=at(i)
@@ -105,20 +107,21 @@ export function measure(u,id,car,tune=1,strict=true){
   }
   if(last.d!==to)return 0
   // A recording holds no more samples than the game writes in that time.
-  if(n>Math.ceil(last.t*RATE*1.05)+64)return 0
+  if(n>Math.ceil(last.t*RATE*1.1)+64)return 0
   // Cornering and gain of speed, each measured over a third of a second so that the rounding of a
   // single sample does not count.
   for(let i=3;i<steps.length;i++){
     const now=steps[i],then=steps[i-3]
-    if(!now||!then||!steps[i-1]||!steps[i-2]||now.speed<8||then.speed<8)continue
+    if(!now||!then||!steps[i-1]||!steps[i-2]||now.speed<8||then.speed<8){streak=0;continue}
     const span=now.t-then.t
     moving+=now.run
     const corner=Math.abs(now.way-then.way)/span*(now.speed+then.speed)/2,gain=(now.speed-then.speed)/span
     corners.push(corner);gains.push(gain)
     const pace=(now.speed+then.speed)/2
-    if(corner>hold*(1+aero*pace*pace)+BANK||gain>GAIN)broken+=now.run
+    if(corner>hold*(1+aero*pace*pace)+BANK||gain>GAIN){broken+=now.run;longest=Math.max(longest,++streak)}
+    else streak=0
   }
-  if(strict&&broken>SHARE*Math.max(moving,500))return 0
+  if(strict&&(longest>=MOMENT||broken>SHARE*Math.max(moving,500)))return 0
   const high=list=>list.length?list.sort((x,y)=>x-y)[Math.floor(list.length*.99)]:0
   return {time:last.t,corner:high(corners),gain:high(gains),share:moving?broken/moving:0}
 }

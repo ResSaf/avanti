@@ -16,21 +16,26 @@ export const stages={
   r1:[0,1,'riviera'],r2:[1,2,'riviera'],r3:[2,3,'riviera'],riviera:[0,3,'riviera']
 }
 const stageCode=id=>id==='tour'?0:stages[id][0]<<4|stages[id][1]
-// Each car as the physics sees it, standard and tuned: top speed in km/h, tyre grip, and downforce
-// per (m/s)² in g. Mirrors src/motor.js and src/chassis.js; a test keeps the two in step.
+// Each car as the physics sees it, standard and tuned: top speed in km/h, tyre grip, downforce
+// per (m/s)² in g, power in hp and weight in kg. Mirrors src/motor.js and src/chassis.js; a test keeps the two in step.
 export const cars={
-  0:{top:[305,305],grip:[1.08,1.118],aero:.000143},1:{top:[335,335],grip:[1.16,1.201],aero:.000196},
-  2:{top:[278,278],grip:[.98,1.014],aero:.000089},6:{top:[240,275],grip:[1.03,1.085],aero:.000118},
-  7:{top:[230,255],grip:[1,1.05],aero:.00008},8:{top:[228,228],grip:[1.02,1.056],aero:.00006},
-  9:{top:[318,318],grip:[1.3,1.346],aero:.00027},10:{top:[350,380],grip:[1.18,1.22],aero:.00017},
-  11:{top:[250,270],grip:[1.08,1.12],aero:.00011}
+  0:{top:[305,305],grip:[1.08,1.118],aero:.000143,power:[518,539],weight:[1510,1404]},
+  1:{top:[335,335],grip:[1.16,1.201],aero:.000196,power:[702,730],weight:[1430,1330]},
+  2:{top:[278,278],grip:[.98,1.014],aero:.000089,power:[362,376],weight:[1150,1070]},
+  6:{top:[240,275],grip:[1.03,1.085],aero:.000118,power:[449,872],weight:[2190,2190]},
+  7:{top:[230,255],grip:[1,1.05],aero:.00008,power:[442,804],weight:[2530,2530]},
+  8:{top:[228,228],grip:[1.02,1.056],aero:.00006,power:[325,338],weight:[980,911]},
+  9:{top:[318,318],grip:[1.3,1.346],aero:.00027,power:[640,666],weight:[1240,1153]},
+  10:{top:[350,380],grip:[1.18,1.22],aero:.00017,power:[1400,1900],weight:[1890,1890]},
+  11:{top:[250,270],grip:[1.08,1.12],aero:.00011,power:[520,740],weight:[1560,1560]}
 }
 // On the snow of the Swedish road the tyres hold a fraction of that: the rally car more than the rest.
 export const snow=car=>car===8?.74:.6
 // What a car cannot do, each with a generous margin so that a brilliant drive is never turned
 // away: exceed its top speed by 15 % (the physics holds it to its top speed), pull away from rest
 // or gain speed harder than 3 g, or corner 60 % harder than its tyres and downforce allow at that
-// speed, plus 0.4 g for a banked road.
+// speed, plus 0.4 g for a banked road. Nor can it gain speed faster than its engine's power
+// allows at that speed, again with 60 % and 0.3 g (a downhill stretch) to spare.
 // A wall or a reset breaks the last two for a moment in an honest drive, so a break is allowed
 // when it is over within half a second, and for a small share of the road driven in all. A
 // whole corner taken faster than the car can hold lasts longer than that and is refused. The
@@ -79,6 +84,7 @@ export function measure(u,id,car,tune=1,strict=true){
   const kind=tune?1:0
   const top=cars[car].top[kind]/3.6*OVER
   const hold=9.81*cars[car].grip[kind]*TYRE*MARGIN*(world==='svezia'?snow(car):1),aero=cars[car].aero
+  const thrust=745.7*cars[car].power[kind]/cars[car].weight[kind]*MARGIN
   const at=i=>{
     const o=HEADER+i*SIZE
     return {t:v.getUint32(o,true)*.001,d:(v.getUint16(o+4,true)+v.getUint8(o+6)*65536)*.01,l:v.getInt16(o+7,true)}
@@ -118,7 +124,7 @@ export function measure(u,id,car,tune=1,strict=true){
     const corner=Math.abs(now.way-then.way)/span*(now.speed+then.speed)/2,gain=(now.speed-then.speed)/span
     corners.push(corner);gains.push(gain)
     const pace=(now.speed+then.speed)/2
-    if(corner>hold*(1+aero*pace*pace)+BANK||gain>GAIN){broken+=now.run;longest=Math.max(longest,++streak)}
+    if(corner>hold*(1+aero*pace*pace)+BANK||gain>Math.min(GAIN,thrust/pace+3)){broken+=now.run;longest=Math.max(longest,++streak)}
     else streak=0
   }
   if(strict&&(longest>=MOMENT||broken>SHARE*Math.max(moving,500)))return 0

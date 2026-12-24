@@ -156,6 +156,8 @@ test('The server measures drives against the same cars and roads as the game',()
     assert.deepEqual(cars[id].top,[lineup[id].speed,clubsport[id].speed],lineup[id].name+' top speed')
     assert.deepEqual(cars[id].grip,[lineup[id].grip,clubsport[id].grip],lineup[id].name+' grip')
     assert.equal(cars[id].aero,setup[id].aero,lineup[id].name+' downforce')
+    assert.deepEqual(cars[id].power,[lineup[id].power,clubsport[id].power],lineup[id].name+' power')
+    assert.deepEqual(cars[id].weight,[lineup[id].weight,clubsport[id].weight],lineup[id].name+' weight')
     assert.equal(snow(id),lineup[id].snow??.6,lineup[id].name+' on snow')
   }
   // The road table the server carries is this road: rebuild it with tools/road-tables.mjs after a change.
@@ -180,6 +182,12 @@ test('A drive made up at a desk is refused: steady down the middle, flat out fro
   // Every car is held to its own top speed, not to one figure for all of them.
   assert.equal(driveTime(drive('s1',140),'s1',10,1),0,'recorded as another car')
   assert(driveTime(drive('s1',140,{car:10}),'s1',10,1)>0)
+  // Up to speed in a few seconds: more than the Strale's 362 hp can do. The plan in the tests takes 5 m/s².
+  const eager=plan(0,4000,{up:14})
+  const quick=(()=>{const s=new Drive();s.select(2);s.reset(0,'trial',stageById('s1'));const r=new Recorder(s);s.started=true
+    for(let t=1/12;t<eager.total;t+=1/12){Object.assign(s,{d:eager.at(t),runTime:t});r.tick(s)}
+    Object.assign(s,{d:4000,runTime:eager.total,finished:true});r.tick(s);return r.bytes(2)})()
+  assert.equal(driveTime(quick,'s1',2),0,'gains speed faster than its engine allows')
   // At full speed from the first sample: no car leaves the line like that.
   assert.equal(driveTime(drive('s1',140,{shape:x=>Math.min(1,x*1.6)}),'s1',2),0)
   // More samples than the game writes in that time are padding to fill the database.

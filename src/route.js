@@ -116,8 +116,8 @@ function buildPath(){
   let d=RIVIERA?150:999,a=RIVIERA?.22:-.196
   while(!SVEZIA&&d<LENGTH+pad+20){
     const sec=stageAt(d)
-    // Under the sea and through the city the road runs in long, open curves.
-    const calm=RIVIERA?(d>SEAWAY[0]-150&&d<SEAWAY[1]+100?.3:d>8300?.42:1):1
+    // Under the sea the road runs in long, open curves. The city streets wind nearly as much as the coast.
+    const calm=RIVIERA?(d>SEAWAY[0]-150&&d<SEAWAY[1]+100?.3:d>8300?.88:1):1
     const twist=[.9,.93,.84,1.04,1.16,.90][sec]*calm
     const b=rng()>.73?(a*.48+(rng()-.5)*.51)*calm:-Math.sign(a||1)*(.15+rng()*.57)*twist
     const span=Math.max(Math.abs(a-b)*[118,107,132,100,86,111][sec],(74+rng()**2*125)/twist)

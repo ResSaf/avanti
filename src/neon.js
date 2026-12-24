@@ -125,14 +125,14 @@ export function loadNeon(u){
       if(rng()<.8)tower(d+rng()*30,-(250+rng()*150),20+rng()*22,18+rng()*12,45+rng()*rng()*150,rng(),rng())
     }
     // Signs hang from the street fronts on both sides, and an arch of tube crosses the road now and then.
-    for(let d=start+12;d<end-12;d+=17+rng()*15){
+    for(let d=start+12;d<end-12;d+=11+rng()*11){
       const side=rng()<.5?-1:1, l=side*(8.9-rng()*.5), h0=3.1+rng()*2.2, w=.72+rng()*.5, h=1.9+rng()*2.6
       const a=roadPoint(d,l,h0).clone(),b=roadPoint(d,l-side*w,h0).clone()
       const c=b.clone().addScaledVector(up,h),e=a.clone().addScaledVector(up,h)
       const hd=heading(d)
       panel(a,b,c,e,w,h,rng(),2,0,new T.Vector3(Math.sin(hd),0,-Math.cos(hd)))
     }
-    for(let d=start+60;d<end-40;d+=150+rng()*70){
+    for(let d=start+60;d<end-40;d+=105+rng()*55){
       const seed=rng(), t=.2, top=7.7, reach=8.7
       const hd=heading(d), n=new T.Vector3(Math.sin(hd),0,-Math.cos(hd))
       const q=(l,h)=>roadPoint(d,l,h).clone()

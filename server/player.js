@@ -8,6 +8,28 @@ const MAX_DATA=8192
 export const json=(obj,status=200)=>new Response(JSON.stringify(obj),{
   status,headers:{'Content-Type':'application/json;charset=utf-8','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}
 })
+// Asked too often. The answer names a wait so a well-behaved client can back off.
+export const slow=()=>new Response('{"error":"slow"}',{status:429,headers:{'Content-Type':'application/json;charset=utf-8','Cache-Control':'private, no-store','Retry-After':'60','X-Content-Type-Options':'nosniff'}})
+// Requests per address and minute, counted by Cloudflare's rate limiter (see wrangler.jsonc). The
+// address is only the counter's key for that minute: it is never stored by this server. A
+// deployment without the limiter simply has no limit.
+export async function limited(req,env,name){
+  const limiter=env?.[name]
+  if(!limiter||typeof limiter.limit!=='function')return false
+  try{return !(await limiter.limit({key:req.headers.get('CF-Connecting-IP')||'unknown'})).success}
+  catch{return false}
+}
+export const day=now=>new Date(now).toISOString().slice(0,10)
+// A daily allowance shared by everyone, kept beside the anonymous counters. It is the backstop when
+// requests come from many addresses at once: the database cannot be filled in a day.
+// Spends `amount` and answers true, or leaves the count alone and answers false.
+export async function spend(db,now,event,amount,most){
+  const row=await db.prepare(`INSERT INTO tally(day,event,n) VALUES (?,?,?)
+    ON CONFLICT(day,event) DO UPDATE SET n=n+excluded.n WHERE n+excluded.n<=? RETURNING n`).bind(day(now),event,amount,most).first()
+  return !!row
+}
+// New profiles a day, and bytes of recorded drives a day.
+export const PROFILES_A_DAY=500, DRIVE_BYTES_A_DAY=60*1024*1024
 const utf=new TextEncoder()
 export async function digest(key){
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',utf.encode(key)))
@@ -93,6 +115,7 @@ async function route(req,env,now){
     const data=cleanData(msg.data??{})
     const name=cleanName(msg.name??'')
     if(data===null||name===null)return json({error:'request'},400)
+    if(await limited(req,env,'LIMIT_WRITE')||!await spend(db,now,'guard-profiles',1,PROFILES_A_DAY))return slow()
     const code=newCode()
     await get('INSERT INTO player(id,name,data,created,updated) VALUES (?,?,?,?,?) RETURNING id',await digest('player/'+code),name,data,now,now)
     return json({code,name,data:JSON.parse(data),updated:now})

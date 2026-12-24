@@ -1,6 +1,7 @@
 // Logic-only interface tests. linkedom does not load the page scripts.
 // The drawing context is a numeric argument validator which stores no pixels.
 import {test} from 'node:test'
+import {plan} from './plausible.js'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {parseHTML} from 'linkedom'
@@ -899,7 +900,9 @@ test('A personal best reaches the leaderboard, and another player races its ghos
   a.prefs.assist=1;a.applyPrefs()
   a.action('pause');await m.act('trial');await m.act('stage-s1')
   s.started=true
-  for(let i=1;i<=200;i++){Object.assign(s,{d:Math.min(3999.9,i*20),runTime:i*.5});a.trial.tick(s)}
+  // A drive a car could make: away from rest and slower through the corners. The server checks that.
+  const real=plan(0,4000)
+  for(let i=1;i<=200;i++){Object.assign(s,{d:Math.min(3999.9,real.at(i*.5*real.total/100.5)),runTime:i*.5});a.trial.tick(s)}
   Object.assign(s,{d:4000.3,runTime:100.5});s.tick()
   assert.equal(m.page,'finish')
   assert.equal(a.record,true)

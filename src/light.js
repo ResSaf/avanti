@@ -62,10 +62,10 @@ export class LightRig {
     u.bounce.value.set(mix(.465,.378,a),mix(.495,.341,a),mix(.547,.39,a))
     u.mist.value.set(mix(.728,.803,a),mix(.805,.623,a),mix(.871,.571,a))
     if(n>0){
-      u.keyLight.value.multiplyScalar(1-.94*n)
+      u.keyLight.value.multiplyScalar(1-.9*n)
       // The city throws its own coloured light back onto the street.
       const city=smooth(8200,8700,d)
-      u.bounce.value.lerp(new T.Vector3(mix(.07,.17,city),mix(.085,.115,city),mix(.14,.23,city)),n)
+      u.bounce.value.lerp(new T.Vector3(mix(.085,.27,city),mix(.1,.2,city),mix(.16,.36,city)),n)
       u.mist.value.lerp(new T.Vector3(.05,.06,.11),n)
     }
     if(cover>0){

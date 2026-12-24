@@ -48,7 +48,7 @@ export class Board{
     const r=await this.call({op:'board',stage,...(code?{code}:{})})
     this.loading=false
     if(r.status===200)this.cache[stage]=r
-    else if(!this.cache[stage])this.notice='The leaderboard could not be reached.'
+    else if(!this.cache[stage])this.notice=r.status===429?'The server is busy. Try again in a minute.':'The leaderboard could not be reached.'
     this.refresh()
   }
   // A shared run with its drive ready to race, or null.

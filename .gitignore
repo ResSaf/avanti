@@ -23,3 +23,9 @@ Thumbs.db
 *.wav
 *.tar
 STRADA-Privat.html
+# Secrets never belong in this public repository: Apple key files and local Cloudflare secrets.
+*.p8
+*.pem
+.dev.vars
+.env
+.env.*

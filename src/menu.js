@@ -16,6 +16,8 @@ import {actions,fixedLabels} from './keymap.js'
 import {stages,stageById,stageStart,stageLength} from './stages.js'
 import {achievements,rewardName,medalNames,medalTime,medalFor} from './progress.js'
 import {boards,carName,driver} from './board.js'
+// Text that did not come from this code is written into the page as text, never as markup.
+const plain=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
 // A row for something not yet earned. It names what will open it.
@@ -222,7 +224,7 @@ export class Menu {
         (this.app.duo.online?row('lobby','Private drive','duo'):'')+
         row('radio','Music','music',this.app.radio.label)+
         row('worlds','Roads','flag',routeName)+
-        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',plain(this.app.profile.name)||(this.app.profile.linked?'Saved':''))+
         row('settings','Settings','tune')+row('controls','Controls','controls')+'</nav>'
       footer=hints(['select','Select','Enter'])
     }
@@ -232,7 +234,7 @@ export class Menu {
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
         (event||s.pair?'':row('worlds','Roads','flag',routeName))+
-        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',this.app.profile.name||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',plain(this.app.profile.name)||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+
         (this.app.release.offer&&!(event&&s.started)?row('update',this.app.release.offer[0],'restart',this.app.release.offer[1]):'')+'</nav>'
       if(s.pair){
         const t=s.pair.peer

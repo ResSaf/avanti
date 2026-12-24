@@ -45,7 +45,7 @@ function settings(){
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
-  const caps={steering:2,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1,source:1}
+  const caps={steering:2,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1,source:2}
   for(const key in p){
     const value=data[key]
     if(typeof value==='boolean'&&typeof p[key]==='boolean')p[key]=value
@@ -396,6 +396,8 @@ export class Strada {
       p.camera=(p.camera+1)%5
       this.applyPrefs()
     }
+    // The player's own music app is out of the game's reach, so the music keys only say so.
+    if(this.radio.own&&['next','prev','music'].includes(name)){this.hud.toast('Your music plays in its own app. Change songs there',3);return}
     if(name==='next'){
       p.muted=false
       if(!p.music)p.music=.38

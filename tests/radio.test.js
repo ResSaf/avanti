@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {Radio,entry} from '../src/radio.js'
 import {lockReason,groups} from '../src/settings.js'
 import {actions} from '../src/keymap.js'
+import {AudioDirector} from '../src/audio.js'
 
 function car(prefs={source:0,music:.5,muted:false}){
   const app={prefs,menu:{page:'',build(){}},hud:{shown:[],radio(now,playing){this.shown.push(now&&{...now,playing})},toast(){}},audio:{cue(){}},applied:0,applyPrefs(){this.applied++}}
@@ -94,4 +95,55 @@ test('settings carry the source and the built-in track choice steps aside for Ap
   assert.equal(lockReason(app,'track'),'')
   assert.ok(actions.some(([id,,code])=>id==='music'&&code==='KeyK'))
   assert.ok(actions.some(([id,,code])=>id==='prev'&&code==='KeyJ'))
+})
+
+test('with the player\'s own music app the game leaves the music and Apple alone',async()=>{
+  const app=car({source:1,music:.5,muted:false})
+  const k=app.radio.kit=kit()
+  await k.play()
+  await app.radio.act('own')
+  assert.equal(app.prefs.source,2)
+  assert.equal(k.isPlaying,false)
+  assert.equal(app.radio.on,false)
+  assert.equal(app.radio.label,'My own music app')
+  assert.match(app.radio.page(),/data-action="radio-builtin"/)
+  await app.radio.act('builtin')
+  assert.equal(app.prefs.source,0)
+  // Both the Connect page and the connected page offer it.
+  assert.match(app.radio.page(),/data-action="radio-own"/)
+  app.radio.kit=null
+  assert.match(app.radio.page(),/data-action="radio-own"/)
+  // Apple Music without a sign-in never leaves the car silent.
+  app.prefs.source=2
+  await app.radio.act('apple')
+  assert.equal(app.prefs.source,0)
+  assert.match(app.radio.page(),/data-action="radio-connect"/)
+  const rows={state:{car:{}},prefs:{source:2},reducedMotion:{matches:false}}
+  assert.equal(lockReason(rows,'track'),'In your own app')
+  assert.equal(lockReason(rows,'music'),'In your own app')
+})
+
+test('the engine shares the phone with the player\'s own music app and lets go of the built-in players',()=>{
+  const player=src=>({src,paused:!src,plays:0,getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){},pause(){this.paused=true},play(){this.plays++;this.paused=false;return Promise.resolve()}})
+  const session={type:'auto'}
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  Object.defineProperty(globalThis,'navigator',{value:{audioSession:session},configurable:true})
+  try{
+    const audio=Object.create(AudioDirector.prototype)
+    audio.prefs={source:2,music:.5,muted:false}
+    audio.i=0
+    audio.decks=[{el:player('a.mp3')},{el:player('')}]
+    audio.music=audio.decks[0].el
+    audio.share();audio.musicPlay()
+    assert.equal(session.type,'ambient')
+    assert.equal(audio.music.src,'')
+    assert.equal(audio.music.paused,true)
+    audio.prefs.source=0
+    audio.share();audio.musicPlay()
+    assert.equal(session.type,'auto')
+    assert.ok(audio.music.src)
+    assert.equal(audio.music.plays,1)
+  }finally{
+    if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator
+  }
 })

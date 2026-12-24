@@ -34,8 +34,9 @@ export const snow=car=>car===8?.74:.6
 // What a car cannot do, each with a generous margin so that a brilliant drive is never turned
 // away: exceed its top speed by 15 % (the physics holds it to its top speed), pull away from rest
 // or gain speed harder than 3 g, or corner 60 % harder than its tyres and downforce allow at that
-// speed, plus 0.4 g for a banked road. Nor can it gain speed faster than its engine's power
-// allows at that speed, again with 60 % and 0.3 g (a downhill stretch) to spare.
+// speed, plus 0.4 g for a banked road. Nor can it gain speed faster than its engine's power,
+// less the drag that holds it to its top speed, allows at that speed: again with 60 % and
+// 0.3 g (a downhill stretch, a tow) to spare.
 // A wall or a reset breaks the last two for a moment in an honest drive, so a break is allowed
 // when it is over within half a second, and for a small share of the road driven in all. A
 // whole corner taken faster than the car can hold lasts longer than that and is refused. The
@@ -84,7 +85,7 @@ export function measure(u,id,car,tune=1,strict=true){
   const kind=tune?1:0
   const top=cars[car].top[kind]/3.6*OVER
   const hold=9.81*cars[car].grip[kind]*TYRE*MARGIN*(world==='svezia'?snow(car):1),aero=cars[car].aero
-  const thrust=745.7*cars[car].power[kind]/cars[car].weight[kind]*MARGIN
+  const thrust=745.7*cars[car].power[kind]/cars[car].weight[kind]*MARGIN,flat=cars[car].top[kind]/3.6
   const at=i=>{
     const o=HEADER+i*SIZE
     return {t:v.getUint32(o,true)*.001,d:(v.getUint16(o+4,true)+v.getUint8(o+6)*65536)*.01,l:v.getInt16(o+7,true)}
@@ -124,7 +125,7 @@ export function measure(u,id,car,tune=1,strict=true){
     const corner=Math.abs(now.way-then.way)/span*(now.speed+then.speed)/2,gain=(now.speed-then.speed)/span
     corners.push(corner);gains.push(gain)
     const pace=(now.speed+then.speed)/2
-    if(corner>hold*(1+aero*pace*pace)+BANK||gain>Math.min(GAIN,thrust/pace+3)){broken+=now.run;longest=Math.max(longest,++streak)}
+    if(corner>hold*(1+aero*pace*pace)+BANK||gain>Math.min(GAIN,thrust/pace*Math.max(0,1-.89*(pace/flat)**3)+3)){broken+=now.run;longest=Math.max(longest,++streak)}
     else streak=0
   }
   if(strict&&(longest>=MOMENT||broken>SHARE*Math.max(moving,500)))return 0

@@ -5,6 +5,7 @@
 const key='avanti-player-1'
 const $=id=>document.getElementById(id)
 const escape=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const busy='The server is busy. Try again in a minute.'
 export const cleanCode=s=>typeof s==='string'?s.toUpperCase().replace(/[^A-Z0-9]/g,''):''
 export const codeText=code=>code.replace(/(.{4})(?=.)/g,'$1-')
 const validCode=code=>/^[A-HJKMNP-TV-Z2-9]{12}$/.test(code)
@@ -89,6 +90,8 @@ export class Profile{
   }
   async create(){
     const r=await this.call({op:'create',data:this.document()})
+    // 429: the server is rationing requests. Worth saying, since trying again in a minute works.
+    this.rationed=r.status===429
     if(r.status!==200||!validCode(r.code))return false
     this.code=r.code;this.name=''
     this.store()
@@ -102,11 +105,11 @@ export class Profile{
     if(name==='delete'){this.confirm=true;this.refresh();return}
     this.confirm=false
     if(name==='create'){
-      this.notice=await this.run(()=>this.create())?'Profile created. Write the code down.':'The server could not be reached. Your progress is still saved in this browser.'
+      this.notice=await this.run(()=>this.create())?'Profile created. Write the code down.':(this.rationed?busy:'The server could not be reached.')+' Your progress is still saved in this browser.'
     }else if(name==='name'&&this.linked){
       const r=await this.run(()=>this.call({op:'name',code:this.code,name:wanted}))
       if(r.status===200){this.name=r.name;this.store();this.notice=r.name?'Name saved.':'Name removed.'}
-      else this.notice=r.status===400?'Use 2 to 16 letters, digits, spaces, dots or dashes.':'The server could not be reached.'
+      else this.notice=r.status===400?'Use 2 to 16 letters, digits, spaces, dots or dashes.':r.status===429?busy:'The server could not be reached.'
     }else if(name==='restore'){
       if(!validCode(typed)){this.notice='Enter the 12 characters of a recovery code.'}
       else{
@@ -117,7 +120,7 @@ export class Profile{
           this.absorb(r.data)
           await this.push()
           this.notice='Progress restored on this device.'
-        }else this.notice=r.status===404?'No profile has that code.':'The server could not be reached.'
+        }else this.notice=r.status===404?'No profile has that code.':r.status===429?busy:'The server could not be reached.'
       }
     }else if(name==='copy'&&this.linked){
       try{await navigator.clipboard.writeText(codeText(this.code));this.notice='Code copied.'}

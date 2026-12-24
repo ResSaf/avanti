@@ -1,4 +1,4 @@
-import {player} from './player.js'
+import {player,limited,slow} from './player.js'
 import {board} from './board.js'
 import {music} from './music.js'
 import {tally} from './tally.js'
@@ -131,6 +131,8 @@ const rootPage=null
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname
+    // No address may ask the server more than a couple of times a second for long.
+    if(path.startsWith('/api/')&&await limited(request,env,'LIMIT_API'))return slow()
     if(path==='/api/drive')return exchange(request,env)
     if(path==='/api/player')return player(request,env)
     if(path==='/api/board')return board(request,env)

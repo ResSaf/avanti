@@ -13,6 +13,14 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "avanti" }
   ],
+  // Requests per address and minute, per Cloudflare location. Kept here, not in the dashboard, so
+  // the limits live in one place. LIMIT_API is every /api call, LIMIT_WRITE is new profiles and
+  // submitted drives, LIMIT_CODE is tries at the owner's statistics code.
+  "ratelimits": [
+    { "name": "LIMIT_API", "namespace_id": "4101", "simple": { "limit": 120, "period": 60 } },
+    { "name": "LIMIT_WRITE", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } },
+    { "name": "LIMIT_CODE", "namespace_id": "4103", "simple": { "limit": 5, "period": 60 } }
+  ],
   // Public address. Cloudflare creates the DNS record and certificate.
   "routes": [
     { "pattern": "avanti.proximiti.se", "custom_domain": true }

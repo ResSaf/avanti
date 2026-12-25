@@ -4,8 +4,6 @@
 // never follows the driving: the game only starts, pauses and skips on
 // the player's own key or tap, and sets the volume from the Music slider.
 // Quitting to the start screen is such a tap, and it pauses the music.
-// A player with Spotify or any other music app can choose that instead:
-// the game then plays no music at all and only shares the loudspeaker.
 import {asset} from './asset.js'
 
 const SCRIPT='https://js-cdn.music.apple.com/musickit/v3/musickit.js'
@@ -42,10 +40,8 @@ export class Radio{
   }
   // Apple Music is the chosen source, so the built-in soundtrack is off.
   get on(){return this.app.prefs.source===1}
-  // The player's own music app is the chosen source, so the game stays out of the music.
-  get own(){return this.app.prefs.source===2}
   get connected(){return !!this.kit?.isAuthorized}
-  get label(){return this.on?(this.now?escape(this.now.title):'Apple Music'):this.own?'My own music app':''}
+  get label(){return this.on?(this.now?escape(this.now.title):'Apple Music'):''}
   // Load MusicKit and hand it a developer token from our own server.
   ready(){
     if(this.kit)return Promise.resolve(true)
@@ -116,9 +112,7 @@ export class Radio{
   }
   // Opening the page loads MusicKit, so a later Connect tap can open
   // Apple's sign-in window straight away, inside that tap.
-  // With the player's own app chosen, Apple is left alone.
   async open(){
-    if(this.own&&!this.kit)return
     if(await this.ready()&&this.connected&&!this.shelves.length)await this.browse()
     this.refresh()
   }
@@ -173,7 +167,7 @@ export class Radio{
   source(value){
     const app=this.app
     app.prefs.source=value
-    if(value!==1&&this.kit?.isPlaying)this.kit.pause().catch(()=>{})
+    if(!value&&this.kit?.isPlaying)this.kit.pause().catch(()=>{})
     app.applyPrefs()
     this.show()
   }
@@ -201,12 +195,8 @@ export class Radio{
         this.shelves=[];this.found=null;this.now=null;this.playing=false
         this.source(0)
         this.notice='Disconnected. The built-in soundtrack is back.'
-      }else if(name==='apple'){
-        if(this.connected)this.source(1)
-        // Not signed in yet: show the Connect page, with the soundtrack until then.
-        else{this.source(0);await this.ready()}
-      }else if(name==='builtin')this.source(0)
-      else if(name==='own')this.source(2)
+      }else if(name==='apple')this.source(1)
+      else if(name==='builtin')this.source(0)
       else if(name==='toggle')await this.toggle()
       else if(name==='next')await this.skip(1)
       else if(name==='prev')await this.skip(-1)
@@ -233,21 +223,11 @@ export class Radio{
       const i=this.items.push(item)-1
       return row('play-'+i,escape(item.title),escape(item.note))
     }).join(''):'<p class="driveNote">Nothing found.</p>')
-    if(this.own){
-      return '<div class="stack lobbyBody radio">'+note+
-        '<p class="driveNote">Your own music app is on. Start your music in Spotify, YouTube Music or any other app, then come back and drive. Avanti! plays the engine and the road and no music of its own.</p>'+
-        '<p class="driveNote">Change songs and volume in your music app.'+
-        // Sound that may mix with other apps also obeys the iPhone's silent mode.
-        (globalThis.navigator?.audioSession&&globalThis.navigator.maxTouchPoints>0?' If the car is silent, turn off silent mode on your phone.':'')+'</p>'+
-        row('builtin','Use the built-in soundtrack')+row('apple',this.connected?'Use Apple Music in the car':'Connect Apple Music')+'</div>'
-    }
-    const own=row('own','Use my own music app','Spotify and others')
     if(!this.connected){
       return '<div class="stack lobbyBody radio">'+note+
         '<p class="driveNote">Play your own music in the car. Connect your Apple Music account and choose a playlist, a station or a song. It needs an Apple Music subscription. Avanti! never sees your Apple password.</p>'+
         row('connect',this.busy||this.loading&&!this.kit?'Loading…':'Connect Apple Music')+
-        '<p class="driveNote">Do you use Spotify, YouTube Music or something else? Let that app play and keep only the car sounds here.</p>'+own+
-        '<p class="driveNote">Until you choose, the car plays the built-in soundtrack.</p></div>'
+        '<p class="driveNote">Until then the car plays the built-in soundtrack.</p></div>'
     }
     const now=this.now
     const link=escape(now?.url||'https://music.apple.com/')
@@ -262,7 +242,7 @@ export class Radio{
       (this.on?'':'<p class="driveNote">The built-in soundtrack is selected. Choosing something here switches the car to Apple Music.</p>')+
       search+(this.found?shelf('Results',this.found):'')+
       this.shelves.map(([title,list])=>shelf(title,list)).join('')+
-      (this.on?row('builtin','Use the built-in soundtrack'):row('apple','Use Apple Music'))+own+
+      (this.on?row('builtin','Use the built-in soundtrack'):row('apple','Use Apple Music'))+
       row('disconnect','Disconnect Apple Music')+
       '<p class="driveNote">The Music slider in Settings sets the volume. While driving, use the strip at the top of the screen, or the Next song, Previous song and Music keys.</p></div>'
   }

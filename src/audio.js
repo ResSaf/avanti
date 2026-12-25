@@ -168,18 +168,7 @@ export class AudioDirector{
     if(lift)this.sonic.sites.setLift(lift)
     this.sonic.water=await readSurface(maps,renderer)
   }
-  // Phones let one app play at a time unless a page says that its sound may
-  // mix. With the player's own music app chosen the game asks for that, so
-  // the engine does not stop their music. Browsers without the setting mix
-  // by themselves or not at all.
-  share(){
-    const session=globalThis.navigator?.audioSession
-    if(!session)return
-    const type=this.prefs.source===2?'ambient':'auto'
-    try{if(session.type!==type)session.type=type}catch{ /* Read-only here. */ }
-  }
   start(){
-    this.share()
     if(this.ac){
       if(this.ac.state!=='running'&&!this.asleep)this.ac.resume().catch(()=>{})
       this.musicPlay()
@@ -204,7 +193,7 @@ export class AudioDirector{
       return {el,fader}
     })
     this.music=this.decks[0].el
-    if(this.prefs.source!==2)this.music.src=trackUrl(this.i)
+    this.music.src=trackUrl(this.i)
     this.decks[0].fader.gain.value=1
     this.apply()
     ac.resume().catch(()=>{})
@@ -305,7 +294,6 @@ export class AudioDirector{
     move(this.glass.gain,inside?-8.1:0,t,.064)
   }
   apply(){
-    this.share()
     if(!this.ac)return
     const t=this.ac.currentTime,p=this.prefs
     move(this.mix.gain,p.muted?0:.804,t,.032)
@@ -319,13 +307,6 @@ export class AudioDirector{
   }
   musicPlay(){
     if(!this.music)return
-    if(this.prefs.source===2){
-      // Let go of the players too, so a phone or a keyboard's media keys
-      // belong to the player's own app.
-      for(const {el} of this.decks)if(el.getAttribute('src')){el.pause();el.removeAttribute('src');el.load()}
-      return
-    }
-    if(!this.music.getAttribute('src'))this.music.src=trackUrl(this.i)
     if(!this.prefs.music||this.prefs.muted||this.asleep||this.prefs.source===1){
       for(const {el} of this.decks)if(!el.paused)el.pause()
     }else if(this.music.paused&&!this.unavailable){

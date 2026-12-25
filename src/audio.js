@@ -155,6 +155,11 @@ class BufferMotor{
   }
 }
 
+// Every browser on an iPhone or iPad runs on WebKit, and an iPad says it is a Mac.
+export const onApplePhone=()=>{
+  const n=globalThis.navigator
+  return !!n&&n.maxTouchPoints>1&&/iP(hone|ad|od)|Macintosh/.test(n.userAgent||'')
+}
 export class AudioDirector{
   constructor(prefs){
     this.prefs=prefs
@@ -168,7 +173,25 @@ export class AudioDirector{
     if(lift)this.sonic.sites.setLift(lift)
     this.sonic.water=await readSurface(maps,renderer)
   }
+  // iOS hands the loudspeaker to the app the player goes to, and WebKit does
+  // not get it back for a sound context that was open at the time: it resumes
+  // without an error and without a sound. So there the context is closed on
+  // the way out, and the first tap after coming back starts the sound from
+  // nothing, the way the very first tap did.
+  close(){
+    const old=this.ac
+    if(!old)return
+    clearTimeout(this.fadeEnd)
+    if(this.music?.getAttribute('src'))this.place=[this.i,this.music.currentTime||0]
+    for(const {el} of this.decks||[]){el.pause();el.removeAttribute('src');el.load()}
+    try{this.motor?.disconnect();this.motor?.port.close()}catch{ /* Already gone. */ }
+    this.ac=this.music=this.decks=this.cues=this.motor=this.simple=null
+    this.motorActive=undefined
+    try{old.close().catch(()=>{})}catch{ /* Already closed. */ }
+  }
   start(){
+    // A call or Siri interrupts without the page being hidden.
+    if(this.ac?.state==='interrupted'&&!this.asleep&&onApplePhone())this.close()
     if(this.ac){
       if(this.ac.state!=='running'&&!this.asleep)this.ac.resume().catch(()=>{})
       this.musicPlay()
@@ -194,6 +217,8 @@ export class AudioDirector{
     })
     this.music=this.decks[0].el
     this.music.src=trackUrl(this.i)
+    if(this.place?.[0]===this.i)this.music.currentTime=this.place[1]
+    this.place=null
     this.decks[0].fader.gain.value=1
     this.apply()
     ac.resume().catch(()=>{})
@@ -223,7 +248,7 @@ export class AudioDirector{
   }
   async installMotor(){
     const ac=this.ac
-    this.bank=engineBank(ac.sampleRate)
+    if(this.bankRate!==ac.sampleRate)this.bank=engineBank(this.bankRate=ac.sampleRate)
     let url
     if(ac.audioWorklet&&window.AudioWorkletNode){
       try{
@@ -317,6 +342,7 @@ export class AudioDirector{
   sleep(value){
     this.asleep=value
     if(!this.ac)return
+    if(value&&onApplePhone()){this.close();return}
     this.syncMotor()
     if(value){
       this.cues.clear(true)

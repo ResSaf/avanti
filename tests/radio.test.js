@@ -155,3 +155,40 @@ test('leaving the game on an iPhone closes the sound, and the next tap starts it
     if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator
   }
 })
+
+test('a call that cuts the sound on an iPhone gives a fresh start at the next tap, even if iOS says that all is well again',()=>{
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  const device=userAgent=>Object.defineProperty(globalThis,'navigator',{value:{userAgent,maxTouchPoints:5},configurable:true})
+  const build=()=>{
+    const audio=Object.create(AudioDirector.prototype)
+    const ac={state:'running',currentTime:0,addEventListener(type,run){this.run=run},async resume(){},async close(){}}
+    Object.assign(audio,{prefs:{source:0,music:.5,sfx:.8,muted:false},i:0,ac,closed:0,close(){this.closed++;this.ac=null},musicPlay(){}})
+    audio.watch(ac)
+    return [audio,ac,state=>{ac.state=state;ac.run()}]
+  }
+  try{
+    device('Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 CriOS/143.0 Mobile/15E148')
+    const [audio,,change]=build()
+    globalThis.window??={}
+    audio.start()
+    assert.equal(audio.closed,0,'an ordinary tap leaves the sound alone')
+    change('interrupted');change('running')
+    audio.start()
+    assert.equal(audio.closed,1)
+    // A timer from another app can stop the sound clock without any event.
+    const [quiet,clock]=build()
+    clock.currentTime=5
+    assert.equal(quiet.stalled(1000),false)
+    clock.currentTime=7
+    assert.equal(quiet.stalled(3000),false,'a clock that moves is fine')
+    assert.equal(quiet.stalled(3200),false,'two quick taps say nothing')
+    assert.equal(quiet.stalled(5000),true)
+    device('Mozilla/5.0 (Linux; Android 16) Chrome/143.0 Mobile')
+    const [other,,shift]=build()
+    shift('interrupted');shift('running')
+    other.start()
+    assert.equal(other.closed,0)
+  }finally{
+    if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator
+  }
+})

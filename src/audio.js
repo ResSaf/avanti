@@ -189,9 +189,22 @@ export class AudioDirector{
     this.motorActive=undefined
     try{old.close().catch(()=>{})}catch{ /* Already closed. */ }
   }
+  // Remember an interruption even when iOS says that it is over: the context
+  // can then report that it runs and still be silent.
+  watch(ac){
+    this.cut=false
+    ac.addEventListener?.('statechange',()=>{if(ac===this.ac&&ac.state==='interrupted')this.cut=true})
+  }
+  // Other times there is no word of it at all, only a sound clock that has
+  // stopped since the previous tap.
+  stalled(now=performance.now()){
+    const {ac,tick}=this
+    this.tick=ac.state==='running'?{ac,now,time:ac.currentTime}:null
+    return !!this.tick&&tick?.ac===ac&&now-tick.now>1000&&ac.currentTime-tick.time<.05
+  }
   start(){
-    // A call or Siri interrupts without the page being hidden.
-    if(this.ac?.state==='interrupted'&&!this.asleep&&onApplePhone())this.close()
+    // A call, Siri or an alarm can cut the sound without the page being hidden.
+    if(this.ac&&!this.asleep&&onApplePhone()&&(this.cut||this.ac.state==='interrupted'||this.stalled()))this.close()
     if(this.ac){
       if(this.ac.state!=='running'&&!this.asleep)this.ac.resume().catch(()=>{})
       this.musicPlay()
@@ -202,6 +215,7 @@ export class AudioDirector{
     let ac
     try{ac=new Context({latencyHint:'interactive'})}catch{return}
     this.initGraph(ac)
+    this.watch(ac)
     this.decks=[0,1].map(()=>{
       const el=document.createElement('audio')
       el.preload=this.prefs.muted||!this.prefs.music?'none':'auto'

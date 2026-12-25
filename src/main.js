@@ -45,6 +45,8 @@ function settings(){
   let data
   try{data=JSON.parse(localStorage.getItem(saveKey))}catch{}
   if(!data)return p
+  // Source 2 was the player's own music app, withdrawn on 25 December 2026. It becomes the built-in soundtrack.
+  if(data.source===2)data.source=0
   const caps={steering:2,reach:2,controlSize:2,contrast:2,layout:1,difficulty:1,sky:2,weather:3,car:lineup.length-1,assist:1,gearbox:1,camera:4,quality:profiles.length-1,frameLimit:2,rival:2,track:tracks.length-1,source:1}
   for(const key in p){
     const value=data[key]

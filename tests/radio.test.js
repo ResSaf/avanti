@@ -95,3 +95,29 @@ test('settings carry the source and the built-in track choice steps aside for Ap
   assert.ok(actions.some(([id,,code])=>id==='music'&&code==='KeyK'))
   assert.ok(actions.some(([id,,code])=>id==='prev'&&code==='KeyJ'))
 })
+
+test('quitting pauses the music, and one tap on the start screen or the pause menu pauses or plays it',async()=>{
+  const app=car({source:1,music:.5,muted:false})
+  let drawn=0
+  app.menu.rebuild=()=>{drawn++;const c=app.radio.control;app.radio.drawn=c?c.label+c.title:''}
+  const k=app.radio.kit=kit()
+  // Nothing chosen yet: no row, and nothing to pause.
+  await app.radio.hush()
+  assert.deepEqual(k.calls,[])
+  assert.equal(app.radio.control,null)
+  await app.radio.play({kind:'song',id:'9'})
+  app.menu.page='pause'
+  app.radio.sync()
+  assert.equal(app.radio.control.label,'Pause music')
+  assert.equal(drawn,1)
+  app.radio.sync()
+  assert.equal(drawn,1,'an unchanged row is left alone')
+  await app.radio.hush()
+  assert.equal(k.isPlaying,false)
+  app.menu.page='home'
+  app.radio.sync()
+  assert.equal(app.radio.control.label,'Play music')
+  assert.equal(drawn,2)
+  await app.radio.act('toggle')
+  assert.equal(k.isPlaying,true)
+})

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {Radio,entry} from '../src/radio.js'
 import {lockReason,groups} from '../src/settings.js'
 import {actions} from '../src/keymap.js'
+import {AudioDirector} from '../src/audio.js'
 
 function car(prefs={source:0,music:.5,muted:false}){
   const app={prefs,menu:{page:'',build(){}},hud:{shown:[],radio(now,playing){this.shown.push(now&&{...now,playing})},toast(){}},audio:{cue(){}},applied:0,applyPrefs(){this.applied++}}
@@ -120,4 +121,37 @@ test('quitting pauses the music, and one tap on the start screen or the pause me
   assert.equal(drawn,2)
   await app.radio.act('toggle')
   assert.equal(k.isPlaying,true)
+})
+
+test('leaving the game on an iPhone closes the sound, and the next tap starts it fresh at the same place in the song',()=>{
+  const log=[]
+  const player=()=>({src:'a.mp3',currentTime:42,getAttribute(){return this.src||null},removeAttribute(){this.src=''},load(){},pause(){}})
+  const build=()=>{
+    const audio=Object.create(AudioDirector.prototype)
+    const el=player()
+    return Object.assign(audio,{prefs:{source:0,music:.5,sfx:.8,muted:false},i:1,cues:{clear(){}},decks:[{el}],music:el,
+      ac:{state:'running',async suspend(){log.push('suspend')},async resume(){log.push('resume')},async close(){log.push('close')}}})
+  }
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  const device=(userAgent,maxTouchPoints)=>Object.defineProperty(globalThis,'navigator',{value:{userAgent,maxTouchPoints},configurable:true})
+  try{
+    // Chrome on an iPhone names itself CriOS but is WebKit all the same.
+    device('Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 CriOS/143.0 Mobile/15E148 Safari/604.1',5)
+    const phone=build()
+    phone.sleep(true)
+    assert.deepEqual(log,['close'])
+    assert.equal(phone.ac,null)
+    assert.deepEqual(phone.place,[1,42])
+    phone.sleep(false)
+    assert.deepEqual(log,['close'],'nothing is resumed outside a tap')
+    // Everywhere else the sound sleeps and wakes as before.
+    for(const [agent,touch] of [['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/143.0',0],['Mozilla/5.0 (Linux; Android 16) Chrome/143.0 Mobile',5]]){
+      log.length=0;device(agent,touch)
+      const other=build()
+      other.sleep(true);other.sleep(false)
+      assert.deepEqual(log,['suspend','resume'])
+    }
+  }finally{
+    if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator
+  }
 })

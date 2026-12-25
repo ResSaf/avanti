@@ -173,3 +173,34 @@ test('the engine shares the phone with the player\'s own music app and lets go o
     if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator
   }
 })
+
+test('coming back from the music app on an iPhone gives the game a new sound context, in the order Safari needs',async()=>{
+  const log=[]
+  const session={get type(){return this.now},set type(v){this.now=v;log.push(v)},now:'ambient'}
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'navigator')
+  Object.defineProperty(globalThis,'navigator',{value:{audioSession:session,maxTouchPoints:5},configurable:true})
+  const context=()=>({state:'running',suspend:async()=>{},resume:async()=>{log.push('resume')},close:async()=>{log.push('close')}})
+  try{
+    const audio=Object.create(AudioDirector.prototype)
+    Object.assign(audio,{prefs:{source:2,music:.5,sfx:.8,muted:false},ac:context(),cues:{clear(){}},decks:[],music:null,motorActive:undefined})
+    // Stand in for the part of start() that needs a real browser.
+    const start=audio.start
+    audio.start=function(){if(!this.ac&&!this.renewing){this.share();log.push('new');this.ac=context();this.cues={clear(){}};return}return start.call(this)}
+    audio.sleep(true)
+    assert.equal(audio.stale,true)
+    audio.sleep(false)
+    assert.deepEqual(log,[],'no resume outside a tap')
+    audio.start()
+    audio.start()
+    await new Promise(done=>setTimeout(done,10))
+    assert.deepEqual(log,['auto','close','ambient','new'])
+    assert.equal(audio.stale,false)
+    // With the built-in soundtrack or Apple Music nothing is rebuilt.
+    audio.prefs.source=0
+    audio.sleep(true);audio.sleep(false)
+    assert.equal(log.at(-1),'resume')
+    assert.ok(!audio.stale)
+  }finally{
+    if(saved)Object.defineProperty(globalThis,'navigator',saved);else delete globalThis.navigator
+  }
+})

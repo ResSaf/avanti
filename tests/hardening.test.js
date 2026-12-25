@@ -34,3 +34,7 @@ test('Key files and local secrets cannot be committed by accident',()=>{
   const ignored=read('.gitignore').split('\n')
   for(const line of ['*.p8','*.pem','.dev.vars','.env'])assert(ignored.includes(line),line)
 })
+
+test('the microphone policy stays open to the game itself, or an iPhone ignores how the game shares its sound',()=>{
+  assert.match(readFileSync(new URL('../public/_headers',import.meta.url),'utf8'),/^\s+Permissions-Policy:.*microphone=\(self\)/m)
+})

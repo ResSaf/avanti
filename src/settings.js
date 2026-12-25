@@ -35,8 +35,8 @@ export const groups=[
   ['Audio',[
     ['muted','Sound','Mute or restore the entire mix.'],
     ['sfx','Engine & road','Adjust the engine, traffic, weather and impact sounds.'],
-    ['music','Music','Set the volume of the in-car music, built-in or Apple Music.'],
-    ['source','Music source','Built-in plays the game soundtrack. Apple Music plays from your own account.'],
+    ['music','Music','Set the volume of the in-car music, built-in or Apple Music. Your own music app keeps its own volume.'],
+    ['source','Music source','Built-in plays the game soundtrack. Apple Music plays from your own account. My own music app leaves the music to Spotify, YouTube Music or any other app you have running.'],
     ['radio','Apple Music','Connect your Apple Music account and choose what plays in the car.'],
     ['track','Track','Use the Next song key while driving to switch tracks. It is N unless you changed it.']
   ]],
@@ -55,6 +55,7 @@ export function lockReason(app,key){
   if(event&&['traffic','cinematic'].includes(key)||s.competing&&key==='rival')return s.racing?'Off in trial':'Off in race'
   if(key==='gearbox'&&s.car.electric)return 'Single speed'
   if(key==='track'&&app.prefs.source===1)return 'Apple Music'
+  if((key==='track'||key==='music')&&app.prefs.source===2)return 'In your own app'
   // The weather a timed run finishes in is the weather it is credited for.
   if((key==='weather'||key==='assist')&&s.racing&&s.started&&!s.finished)return 'Fixed during a run'
   if(key==='cinematic'&&app.reducedMotion.matches)return 'Reduced motion'

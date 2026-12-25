@@ -31,7 +31,7 @@ const labels={
   quality:qualityNames,frameLimit:['60 FPS','30 FPS','Display'],
   sky:['Journey','Afternoon','Sunset'],weather:weatherNames,
   camera:['Chase','Wide','Hood','Bumper','Cockpit'],
-  track:tracks,source:['Built-in','Apple Music'],assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
+  track:tracks,source:['Built-in','Apple Music','My own music app'],assist:['Tour','Sport'],gearbox:['Automatic','Paddles'],rival:['Auto','Pace car','Off']
 }
 function drawRoute(s,imperial,bookmark){
   const c=$('routeMap').getContext('2d')
@@ -649,7 +649,7 @@ export class Menu {
           }
         }
         if(key==='track'){app.audio.switchTrack(p.track);p.muted=false;if(!p.music)p.music=.35}
-        if(key==='source'&&!p.source&&app.radio.kit?.isPlaying)app.radio.kit.pause().catch(()=>{})
+        if(key==='source'&&p.source!==1&&app.radio.kit?.isPlaying)app.radio.kit.pause().catch(()=>{})
       }else if(key==='cinematic'){
         if(!event&&!app.reducedMotion.matches)p.cinematic=!p.cinematic
       }else if(key!=='traffic'||!event)p[key]=!p[key]

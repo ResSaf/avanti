@@ -174,38 +174,12 @@ export class AudioDirector{
   // by themselves or not at all.
   share(){
     const session=globalThis.navigator?.audioSession
-    if(!session||this.renewing)return
+    if(!session)return
     const type=this.prefs.source===2?'ambient':'auto'
     try{if(session.type!==type)session.type=type}catch{ /* Read-only here. */ }
   }
-  // True on an iPhone or iPad where the game plays along with another app.
-  get shared(){
-    const n=globalThis.navigator
-    return this.prefs.source===2&&!!n?.audioSession&&n.maxTouchPoints>0
-  }
-  // iOS takes the loudspeaker away when the player leaves for the music app,
-  // and Safari then believes that the game still has it: every later resume
-  // is silent. Only closing the last context clears that, so the first tap
-  // after coming back builds a new one, in this order: share nothing, close,
-  // share again, start.
-  async renew(){
-    const old=this.ac
-    this.renewing=true
-    this.stale=false
-    clearTimeout(this.fadeEnd)
-    try{this.motor?.disconnect();this.motor?.port.close()}catch{ /* Already gone. */ }
-    this.ac=this.music=this.decks=this.cues=this.motor=this.simple=null
-    this.motorActive=undefined
-    try{globalThis.navigator.audioSession.type='auto'}catch{ /* Read-only here. */ }
-    // A context that iOS has interrupted may never report that it closed.
-    await Promise.race([Promise.resolve(old.close()).catch(()=>{}),new Promise(done=>setTimeout(done,400))])
-    this.renewing=false
-    if(!this.asleep)this.start()
-  }
   start(){
-    if(this.renewing)return
     this.share()
-    if(this.ac&&this.shared&&!this.asleep&&(this.stale||this.ac.state==='interrupted')){this.renew();return}
     if(this.ac){
       if(this.ac.state!=='running'&&!this.asleep)this.ac.resume().catch(()=>{})
       this.musicPlay()
@@ -260,7 +234,7 @@ export class AudioDirector{
   }
   async installMotor(){
     const ac=this.ac
-    if(this.bankRate!==ac.sampleRate)this.bank=engineBank(this.bankRate=ac.sampleRate)
+    this.bank=engineBank(ac.sampleRate)
     let url
     if(ac.audioWorklet&&window.AudioWorkletNode){
       try{
@@ -365,9 +339,8 @@ export class AudioDirector{
     this.syncMotor()
     if(value){
       this.cues.clear(true)
-      if(this.shared)this.stale=true
       this.ac.suspend().catch(()=>{})
-    }else if(!(this.stale&&this.shared))this.ac.resume().catch(()=>{})
+    }else this.ac.resume().catch(()=>{})
     this.musicPlay()
   }
   paused(value){

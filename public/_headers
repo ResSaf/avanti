@@ -8,14 +8,10 @@
 # X-Frame-Options and frame-ancestors: no other site may show the game inside its own page.
 # X-Content-Type-Options: a file is only ever treated as the type the server says it is.
 # Referrer-Policy: other sites learn the game's address, never the page or its parameters.
-# Permissions-Policy: the game never asks for camera, position or payment, and no other site inside
-# the page may ask for the microphone. The game does not use the microphone either, but it has to
-# stay open to the game itself: Safari ties the choice of how a page shares the loudspeaker
-# (navigator.audioSession) to it, and with microphone=() an iPhone ignores that choice without a
-# word, so the game could never play along with the player's own music app.
+# Permissions-Policy: the game never asks for camera, microphone, position or payment.
 /*
   Content-Security-Policy: default-src 'self'; script-src 'self' blob: 'unsafe-eval' https://*.apple.com https://static.cloudflareinsights.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' data: blob: https: wss:; font-src 'self' data: https:; frame-src https://*.apple.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=()
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()

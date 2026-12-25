@@ -51,11 +51,6 @@ export class Input {
       else if(!e.repeat)app.action(action)
     })
     addEventListener('keyup',e=>this.keys.delete(e.code))
-    // Phones count the lifted finger, not the first touch, as the player's
-    // permission to play. Sound that is still waiting starts here.
-    for(const lift of ['pointerup','click'])addEventListener(lift,()=>{
-      if(app.ready&&app.audio.ac&&app.audio.ac.state!=='running')unlock()
-    })
     addEventListener('pointerdown',e=>{
       if(!app.ready)return
       this.controller=false

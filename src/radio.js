@@ -3,6 +3,7 @@
 // the Radio page, and nothing plays until they pick something. Playback
 // never follows the driving: the game only starts, pauses and skips on
 // the player's own key or tap, and sets the volume from the Music slider.
+// Quitting to the start screen is such a tap, and it pauses the music.
 import {asset} from './asset.js'
 
 const SCRIPT='https://js-cdn.music.apple.com/musickit/v3/musickit.js'
@@ -90,8 +91,19 @@ export class Radio{
   show(){
     this.app.hud.radio?.(this.on&&this.connected?this.now:null,this.playing)
   }
+  // One tap to pause or play from the start screen and the pause menu, for
+  // as long as there is a song. The driving screen has its own strip.
+  get control(){
+    return this.on&&this.connected&&this.now?{label:this.playing?'Pause music':'Play music',icon:this.playing?'pause':'resume',title:escape(this.now.title)}:null
+  }
   refresh(){
     const menu=this.app.menu
+    if(menu.page==='home'||menu.page==='pause'){
+      // The menu notes in drawn what its row says. Rebuild only when that changes, and keep the player's place in the list.
+      const c=this.control,drawn=c?c.label+c.title:''
+      if(drawn!==this.drawn)menu.rebuild?.()
+      return
+    }
     if(menu.page!=='radio')return
     const field=$('radioSearch'),held=field&&document.activeElement===field
     if(field)this.term=field.value
@@ -141,6 +153,11 @@ export class Radio{
       else return false
     }catch{return false}
     return true
+  }
+  // The drive is over, so the music stops with it. Play picks it up again.
+  async hush(){
+    if(!this.kit?.nowPlayingItem)return
+    try{await this.kit.pause()}catch{ /* Nothing was playing. */ }
   }
   async skip(step=1){
     if(!this.kit||!this.kit.nowPlayingItem)return false

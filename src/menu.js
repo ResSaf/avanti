@@ -198,8 +198,21 @@ export class Menu {
     this.app.audio.cue('tap')
     this.build()
   }
+  // Draw the page again with the same row selected and the list where it was.
+  rebuild(){
+    const chosen=this.items?.[this.index]?.dataset.action
+    const list=()=>[...this.root.querySelectorAll('.panel,.panel>nav,.panel>.stack')]
+    const tops=list().map(e=>e.scrollTop)
+    this.build()
+    const at=this.items.findIndex(e=>e.dataset.action===chosen)
+    if(at>=0)this.highlight(at,false,false)
+    list().forEach((e,i)=>{e.scrollTop=tops[i]||0})
+  }
   build(){
     const {state:s,prefs:p}=this.app
+    const song=this.app.radio?.control
+    if(this.app.radio)this.app.radio.drawn=song?song.label+song.title:''
+    const songRow=song?row('radio-toggle',song.label,song.icon,song.title):''
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
     const labelsMap={home:'Start',quit:'Quit',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
@@ -222,7 +235,7 @@ export class Menu {
         row('trial',SVEZIA?'Special stages':'Time trial','timer')+
         (SVEZIA||RIVIERA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+
         (this.app.duo.online?row('lobby','Private drive','duo'):'')+
-        row('radio','Music','music',this.app.radio.label)+
+        songRow+row('radio','Music','music',song?'Apple Music':this.app.radio.label)+
         row('worlds','Roads','flag',routeName)+
         row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',plain(this.app.profile.name)||(this.app.profile.linked?'Saved':''))+
         row('settings','Settings','tune')+row('controls','Controls','controls')+'</nav>'
@@ -234,7 +247,7 @@ export class Menu {
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
         (event||s.pair?'':row('worlds','Roads','flag',routeName))+
-        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',plain(this.app.profile.name)||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+row('radio','Radio','music',this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+
+        row('awards','Achievements','flag',progress.count+' / '+achievements.length)+row('profile','Player','duoKey',plain(this.app.profile.name)||(this.app.profile.linked?'Saved':''))+row('photo','Photo mode','photo')+songRow+row('radio','Radio','music',song?'Apple Music':this.app.radio.label)+row('settings','Settings','tune')+row('controls','Controls','controls')+row('restart','Restart','restart')+row('quit','Quit to start screen','close')+
         (this.app.release.offer&&!(event&&s.started)?row('update',this.app.release.offer[0],'restart',this.app.release.offer[1]):'')+'</nav>'
       if(s.pair){
         const t=s.pair.peer
@@ -582,6 +595,7 @@ export class Menu {
       if(s.pair)return
       // Keep the place on the road for Resume last drive, then park at the start behind the start screen.
       app.journey.checkpoint(s,true)
+      app.radio?.hush?.()
       app.restart(0,'drive')
       this.show('home')
       return

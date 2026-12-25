@@ -433,3 +433,15 @@ kbd{font:450 1em/1 Bahnschrift,"Segoe UI",sans-serif;display:inline-flex;align-i
 #radio .song span:empty{display:none}
 #radio button:hover,#radio button:focus-visible{color:var(--gold)}
 @media (max-width:900px){#radio{max-width:34vw;padding-left:12px}#radio .song span{display:none}#radio button{width:34px}}
+/* On an upright phone the top row belongs to the route and the buttons, so
+   the strip gets a line of its own below them and the repair note moves down. */
+@media (max-width:600px) and (orientation:portrait){
+ #radio{top:calc(var(--bottom) + 46px);max-width:calc(100vw - 2*var(--edge))}
+ #radio button{width:44px}
+ .inEvent #radio{top:calc(var(--bottom) + 122px)}
+ #hud:not(.inEvent) #radio:not([hidden])~#signal:not([hidden]){top:calc(var(--bottom) + 98px)}
+ #hud.inEvent #radio:not([hidden])~#signal:not([hidden]){top:calc(var(--bottom) + 174px)}
+}
+/* A long song title gives way to the word Pause or Play. */
+.row[data-action="radio-toggle"]>span:not(.end){flex:none}
+.row[data-action="radio-toggle"]>.end{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis}

@@ -16,11 +16,22 @@ export function mipSize(file,w,h,small,maxSide){
   return [Math.max(1,w>>shift),Math.max(1,h>>shift)]
 }
 
-const normal=new T.TextureLoader()
+const textures=new T.TextureLoader()
 const path=file=>asset('./surface/'+file)
-export function materialImage(file,bank){
-  if(!bank||!compact.has(file))return normal.loadAsync(path(file))
-  return bank.load(file)
+// Pictures with a smaller copy beside them, written by tools/lighten.py: name.avif, and name.phone.avif
+// for handhelds, where the `compact` ones are already half size. A browser that cannot read AVIF, or a
+// copy that cannot be fetched, falls back to the original.
+const light=new Set([...compact,'botany.webp','weather.png','chip.png','fields.png','beads.png','bark.png','schist.png','slate.png','groves.png'])
+export async function picture(file,small,source){
+  if(light.has(file)&&!globalThis.__stradaFiles){
+    try{return {image:await source.loadAsync(path(file.replace(/\.\w+$/,small?'.phone.avif':'.avif'))),half:small&&compact.has(file)}}
+    catch{ /* Below: the original. */ }
+  }
+  return {image:await source.loadAsync(path(file)),half:false}
+}
+export async function materialImage(file,bank){
+  if(bank&&compact.has(file))return bank.load(file)
+  return (await picture(file,!!bank?.touch,textures)).image
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,16))
 
@@ -37,9 +48,9 @@ export class SurfaceImages {
     this.items=[]
   }
   async sample(file,small){
-    const original=await this.source.loadAsync(path(file))
+    const {image:original,half}=await picture(file,small,this.source)
     const {width:w,height:h}=original
-    const [x,y]=mipSize(file,w,h,small,this.maxSide)
+    const [x,y]=mipSize(file,w,h,small&&!half,this.maxSide)
     if((x!==w||y!==h)&&typeof createImageBitmap==='function'){
       try{
         const resized=await createImageBitmap(original,{

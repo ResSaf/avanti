@@ -5,7 +5,7 @@
 // copies are used only when the network cannot be reached.
 // The one exception is the built code under /assets/: its file names change
 // with their contents, so a kept copy is always the right one.
-const BUILT='avanti-built-1',KEPT='avanti-kept-1',MOST=48
+const BUILT='avanti-built-1',KEPT='avanti-kept-2',MOST=48
 const named=/^\/assets\/.+-[\w-]{8}\.\w+$/
 
 // How to answer a request: null leaves it to the browser.

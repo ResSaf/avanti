@@ -26,6 +26,8 @@ export const allStages=[...italia,...svezia,...riviera]
 export const stages=allStages.filter(stage=>stage.world===WORLD)
 const byId=new Map(allStages.map(stage=>[stage.id,stage]))
 export const stageById=id=>byId.get(id)||null
+// The stage to offer next: the first one of this road that is open and not finished yet, else its first.
+export const nextStage=progress=>stages.find(({id})=>progress.has('stage',id)&&!progress.data.finished.includes(id))||stages[0]
 export const stageStart=stage=>stage.from*STAGE
 export const stageGoal=stage=>stage.to*STAGE
 export const stageLength=stage=>(stage.to-stage.from)*STAGE

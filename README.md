@@ -93,6 +93,8 @@ npm run dev
 
 Open the local address printed by Vite. Run `npm run build` to create the static website in `dist/`. Run `npm run portable` to build the standalone HTML file in `play/`. That file embeds all geometry, surfaces, music, gallery images and executable code. It can be copied to another computer as a single file.
 
+The website sends smaller copies of the large files. The build packs the geometry by itself. After changing a picture in `public/surface/`, run `python3 tools/lighten.py` to write its small copies again. Places far down the road (`src/later.js`) load after the start screen is up.
+
 ```sh
 npm test
 npm run verify:route

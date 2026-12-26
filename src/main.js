@@ -27,6 +27,7 @@ import {Duo} from './duo.js'
 import {AudioDirector,tracks} from './audio.js'
 import {Radio} from './radio.js'
 import {Tally} from './tally.js'
+import {Visit} from './visit.js'
 
 const params=new URLSearchParams(location.search)
 const staging=params.get('test')==='1'
@@ -92,6 +93,7 @@ export class Strada {
     }
     this.radio=new Radio(this,staging)
     this.tally=new Tally(staging)
+    this.visit=new Visit((...names)=>this.tally.count(...names))
     this.tally.count('visit',matchMedia('(display-mode: standalone)').matches||navigator.standalone?'app':'',matchMedia('(pointer: coarse)').matches?'touch':'')
     this.keymap=new Keymap(staging)
     this.hud.keys=this.keymap
@@ -118,7 +120,7 @@ export class Strada {
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,'Opening the route')
-    const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'))
+    const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'),staging)
     await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
     this.hud.chart.attach(game)
     this.workTimer=new WorkTimer(game.r.getContext())
@@ -143,6 +145,7 @@ export class Strada {
       setTimeout(()=>loader.hidden=true,470)
     }
     this.ready=true
+    this.visit.loaded(performance.now()/1000)
     this.duo.ready()
     // Bring in progress saved on the server. The game does not wait for it.
     this.profile.start()
@@ -161,9 +164,14 @@ export class Strada {
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()
     }
-    if(!staging)requestAnimationFrame(this.frame)
+    if(!staging){
+      requestAnimationFrame(this.frame)
+      // The far end of the road follows while the start screen is up.
+      game.arrived=key=>{if(key==='villages')this.hud.chart.attach(game);this.invalidate()}
+      game.later.run(game,()=>this.state.d)
+    }
     const checkpoint=()=>this.state.pair?this.duo.checkpoint():this.journey.checkpoint(this.state,true)
-    addEventListener('pagehide',checkpoint)
+    addEventListener('pagehide',()=>{checkpoint();this.visit.leave(this.state)})
     addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
     document.addEventListener('fullscreenchange',()=>{
       if(this.menu.page==='settings')this.menu.build()
@@ -230,6 +238,7 @@ export class Strada {
       guest=this.trial.guest
     }
     this.trial.guest=mode==='trial'?guest:null
+    this.visit.leave(this.state)
     if(mode!=='trial')stage=null
     this.state.difficulty=this.prefs.difficulty
     this.state.reset(distance,mode,stage)
@@ -415,6 +424,8 @@ export class Strada {
   event(type,data){
     const {state:s,hud,game:g}=this
     this.audio.cue(type,data)
+    if(type==='start'&&!s.pair)this.visit.start(s)
+    if(type==='finish'&&!s.pair)this.visit.finish()
     if(type==='start'&&!s.pair)this.tally.count(s.competing?'race':s.racing?'trial':'drive','car'+s.carId)
     if(type==='finish'&&(s.racing||s.competing))this.tally.count('finish')
     if(type==='blowout')this.input.feedback.blowout()
@@ -520,8 +531,17 @@ export class Strada {
       this.resetStats()
       this.quality()
     }
+    // A drive that has reached a place still on its way waits for it: the clock and the car stand still.
+    const wait=!still&&!!g.later?.missing(s.d)
+    if(wait!==!!this.waiting){
+      this.waiting=wait
+      if(wait)this.hud.toast('Loading the road ahead',1e6)
+      else this.hud.expire(Infinity)
+      this.dirty=true
+    }
     if(!still){
-      this.step+=clamp(seconds,0,.1)
+      if(wait)this.step=0
+      else this.step+=clamp(seconds,0,.1)
       while(this.step>=TICK&&!s.finished){
         const budget=TICK/impactRate(s)
         if(this.step<budget)break
@@ -532,6 +552,7 @@ export class Strada {
         if(s.wrecked&&s.wreckTime>wreckDuration)s.recover()
       }
       this.journey.checkpoint(s)
+      this.visit.drive(s)
       this.input.feedback.flush(now)
       if(s.racing&&!s.finished)this.trial.show(s,this.prefs.rival)
       const active=!!s.pair||s.wrecked||s.autopilot||Math.abs(s.vel)>.12||s.idle<1.6||(s.racing||s.competing)&&s.started

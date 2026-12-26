@@ -3,7 +3,11 @@ import {json,body,prepare,foreign,limited,slow,day} from './player.js'
 // Anonymous counters: how many times a thing happened on a day. No
 // player, address or device is stored, so nothing here can be traced to
 // a person, and unique visitors cannot be counted.
-export const events=['visit','app','touch','drive','trial','race','finish','radio','car0','car1','car2','car6','car7','car8','car9','car10','car11']
+// The second row is how a visit goes (src/visit.js): the loading reached its end, the seconds it took,
+// the first drive, later starts, the first finish, stages given up by quarter, metres of free drive.
+export const events=['visit','app','touch','drive','trial','race','finish','radio',
+  'ready','wait10','wait20','wait40','waitmore','first','again','done','left0','left1','left2','left3','free1','free4','free12','free24',
+  'car0','car1','car2','car6','car7','car8','car9','car10','car11']
 const DAYS=90
 // Compare without stopping at the first wrong character.
 export function same(a,b){

@@ -42,11 +42,30 @@ export function packedModels(index,request){
   }
 }
 
+// The website keeps a gzip copy of every geometry file beside the original (see vite.config.js), about
+// a third smaller in all. Where the copy is missing, or the browser cannot unpack it, the original is
+// fetched instead, so a development server and old browsers need nothing special.
+const packedCopies=!!import.meta.env?.PROD
+export async function unpacked(path,request=fetch){
+  if(typeof DecompressionStream==='function'){
+    try{
+      const response=await request(path+'.gz')
+      if(response.ok){
+        const data=await response.arrayBuffer(),head=new Uint8Array(data,0,2)
+        if(head[0]===31&&head[1]===139)
+          return new Response(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+      }
+    }catch{ /* The original below either works or gives the real error. */ }
+  }
+  return request(path)
+}
+
 let pooled
 export function binary(path){
   if(pooled===undefined){
     const content=globalThis.document?.getElementById?.('strada-packs')?.textContent
     pooled=content?packedModels(JSON.parse(content),url=>fetch(url)):null
   }
-  return pooled?pooled(path):fetch(asset(path))
+  if(pooled)return pooled(path)
+  return packedCopies&&!globalThis.__stradaFiles?unpacked(path):fetch(asset(path))
 }

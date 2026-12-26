@@ -33,7 +33,7 @@ test('Upgrading an existing handheld source keeps the texture reference and free
     assert.equal(flags.premultiplyAlpha,'none')
     return {width:flags.resizeWidth,height:flags.resizeHeight,close:()=>closed++}
   }
-  const bank=new SurfaceImages(true,0,8192,()=>invalidated++,{loadAsync:async()=>image})
+  const bank=new SurfaceImages(true,0,8192,()=>invalidated++,{loadAsync:async name=>{if(name.endsWith('.avif'))throw Error('a browser without AVIF');return image}})
   const texture=await bank.load('luce.webp')
   texture.addEventListener('dispose',()=>disposed++)
   assert.equal(texture.image.width,3072)

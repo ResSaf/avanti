@@ -13,7 +13,7 @@ import {designOptions,designFor,raceNumbers} from './livery.js'
 import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {actions,fixedLabels} from './keymap.js'
-import {stages,stageById,stageStart,stageLength} from './stages.js'
+import {stages,nextStage,stageById,stageStart,stageLength} from './stages.js'
 import {achievements,rewardName,medalNames,medalTime,medalFor} from './progress.js'
 import {boards,carName,driver} from './board.js'
 // Text that did not come from this code is written into the page as text, never as markup.
@@ -208,6 +208,11 @@ export class Menu {
     if(at>=0)this.highlight(at,false,false)
     list().forEach((e,i)=>{e.scrollTop=tops[i]||0})
   }
+  // A short timed run, first on the start screen: the next stage, with roughly how long it takes.
+  quickRun(label='Quick run'){
+    const stage=nextStage(this.app.progress),pace=this.app.trial.paceFor(stage)
+    return row('quick',label,'timer',stage.name+(pace?' &nbsp; about '+Math.max(1,Math.round(pace/60))+' min':''))
+  }
   build(){
     const {state:s,prefs:p}=this.app
     const song=this.app.radio?.control
@@ -229,7 +234,7 @@ export class Menu {
     if(this.page==='home'){
       // The start screen: choose the car, the music and what to drive before the engine starts.
       const saved=this.app.journey.saved,offer=this.app.release.offer
-      body='<nav>'+(offer?row('update',offer[0],'restart',offer[1]):'')+row('drive','Drive','resume',routeName)+
+      body='<nav>'+(offer?row('update',offer[0],'restart',offer[1]):'')+this.quickRun()+row('drive','Free drive','road',routeName+' &nbsp; '+km(LENGTH/1000))+
         (saved?row('bookmarkNow','Resume last drive','pin',km(saved/1000)):'')+
         row('garage','Car','car',car.name)+
         row('trial',SVEZIA?'Special stages':'Time trial','timer')+
@@ -448,7 +453,7 @@ export class Menu {
     }else if(this.page==='finish'){
       body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':s.stage?'Stage':'Time trial'):'Drive complete')+'</div><div class="subhead">'+(s.stage?s.stage.name:finishName)+'</div>'+medalNote+earned+
         stats([['Distance',km((s.goal-s.entry)/1000)],['Time',timeStr(s.timing)],['Peak speed',Math.round(s.peak*(p.imperial?.621371:1))+(p.imperial?' mph':' km/h')],s.racing?['Penalties','+'+s.penalty+' s']:['Overtakes',String(s.passes)]])+
-        row('restartNow',s.stage?'Retry stage':s.racing?'Retry trial':'Drive again','restart')+(s.racing&&this.app.board.cache[s.stage?s.stage.id:'tour']?.mine?row('board-share','Copy challenge link','duoShare'):'')+(this.app.board.notice&&s.racing?'<p class="driveMessage" role="status">'+this.app.board.notice.replace(/[&<>]/g,'')+'</p>':'')+times+(s.racing?row('stages','Choose a stage','timer')+row('freeNow','Free drive','road'):row('stages','Time trial','timer'))+row('photo','Photo mode','photo')+(s.racing?'':row('route','Route map','pin'))+'</div>'
+        (s.racing&&s.stage&&nextStage(progress)!==s.stage?this.quickRun('Next stage'):'')+row('restartNow',s.stage?'Retry stage':s.racing?'Retry trial':'Drive again','restart')+(s.racing&&this.app.board.cache[s.stage?s.stage.id:'tour']?.mine?row('board-share','Copy challenge link','duoShare'):'')+(this.app.board.notice&&s.racing?'<p class="driveMessage" role="status">'+this.app.board.notice.replace(/[&<>]/g,'')+'</p>':'')+times+(s.racing?row('stages','Choose a stage','timer')+row('freeNow','Free drive','road'):row('stages','Time trial','timer'))+row('photo','Photo mode','photo')+(s.racing?'':row('route','Route map','pin'))+'</div>'
       footer=hints(['select','Select','Enter'])
     }
     if(this.page==='photo'){
@@ -588,6 +593,7 @@ export class Menu {
       return
     }
     if(name==='update'){app.journey.checkpoint(s,true);await app.release.apply();return}
+    if(name==='quick'){app.audio.cue('tap');name='stage-'+nextStage(app.progress).id}
     if(name==='drive'){app.audio.cue('tap');this.close();return}
     // Quit asks first, with No selected, so a slip of the thumb costs nothing.
     if(name==='quit'){if(!s.pair)this.go('quit',1);return}
@@ -722,7 +728,7 @@ export class Menu {
       return
     }
     if(name==='freeNow'){app.restart(0,'drive');return}
-    if(name==='endTrialNow'){s.mode='drive';s.stage=null;s.goal=LENGTH;app.trial.start(s);s.valid=false;s.penalty=0;app.applyPrefs();this.close();return}
+    if(name==='endTrialNow'){app.visit.leave(s);s.mode='drive';s.stage=null;s.goal=LENGTH;app.trial.start(s);s.valid=false;s.penalty=0;app.applyPrefs();this.close();return}
     if(name==='restartNow'){app.restart();return}
     if(name==='bookmarkNow'){
       const d=app.journey.option(s)||(this.page==='home'?app.journey.saved:0)

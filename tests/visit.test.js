@@ -1,12 +1,10 @@
-// The anonymous steps of a visit, the next stage on the start screen and the places that load later.
+// The anonymous steps of a visit, the next stage on the start screen and the smaller copies of the files.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {gzipSync} from 'node:zlib'
 import {Visit} from '../src/visit.js'
 import {events} from '../server/tally.js'
 import {stages,nextStage} from '../src/stages.js'
-import {Later,places,needed,lead} from '../src/later.js'
-import {tunnels,towns} from '../src/route.js'
 import {unpacked} from '../src/asset.js'
 import {picture} from '../src/surface-images.js'
 
@@ -35,23 +33,6 @@ test('The start screen offers the first open stage that is not finished',()=>{
   assert.equal(nextStage(progress(['s1','s2'],[])).id,'s1')
   assert.equal(nextStage(progress(['s1','s2'],['s1'])).id,'s2')
   assert.equal(nextStage(progress(['s1','s2'],['s1','s2'])).id,'s1','nothing left: the first again')
-})
-test('A drive waits for a place only on the stretches where it stands',()=>{
-  const later=new Later({tunnels(){},villages(){}},()=>{})
-  assert.equal(later.missing(0),null,'the starting line needs nothing that comes later')
-  assert.equal(later.missing(tunnels[0][0]-lead).key,'tunnels')
-  assert.equal(later.missing(towns[2][0]).key,tunnels.some(([a,b])=>towns[2][0]>=a-lead&&towns[2][0]<=b)?'tunnels':'villages')
-  assert.equal(needed(places.find(p=>p.key==='forte'),3000),false,'the island is only a view')
-  assert.ok(later.stand('villages'));assert.equal(later.stand('stella'),null,'no loader, no stand-in')
-})
-test('Places arrive one by one, the one under the car first, and a failed one is tried again',async()=>{
-  const order=[];let falls=1
-  const load=key=>async()=>{if(key==='villages'&&falls-->0)throw Error('offline');return {root:{key}}}
-  const later=new Later({tunnels:load('tunnels'),villages:load('villages'),stella:load('stella')},key=>order.push(key))
-  const warn=console.warn;console.warn=()=>{}
-  await later.run({r:null},()=>23900);console.warn=warn
-  assert.equal(order.length,3);assert.equal(order[0],'stella')
-  assert.equal(later.missing(23900),null)
 })
 test('Geometry comes from the packed copy, and from the original without one',async()=>{
   const asked=[],get=have=>async name=>{asked.push(name);return name.endsWith('.gz')&&!have?new Response('',{status:404}):new Response(name.endsWith('.gz')?gzipSync('road'):'plain')}

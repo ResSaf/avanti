@@ -120,7 +120,7 @@ export class Strada {
   async prepare(){
     const report=loaderProgress(loader,document.getElementById('loadMessage'),!!window.__stradaFiles)
     report(0,'Opening the route')
-    const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'),staging)
+    const game=this.game=new Renderer(canvas,v=>report(.54*v,v<.49?'Loading the landscape':'Preparing the road'))
     await Promise.all([game.prepare(this.prefs.quality,()=>{game.force=true;this.invalidate()}),this.trial.prepare(this.prefs.best,staging)])
     this.hud.chart.attach(game)
     this.workTimer=new WorkTimer(game.r.getContext())
@@ -164,12 +164,7 @@ export class Strada {
       Object.assign(window,{game,state:this.state,app:this,ready:true})
       if(staging)this.installStudio()
     }
-    if(!staging){
-      requestAnimationFrame(this.frame)
-      // The far end of the road follows while the start screen is up.
-      game.arrived=key=>{if(key==='villages')this.hud.chart.attach(game);this.invalidate()}
-      game.later.run(game,()=>this.state.d)
-    }
+    if(!staging)requestAnimationFrame(this.frame)
     const checkpoint=()=>this.state.pair?this.duo.checkpoint():this.journey.checkpoint(this.state,true)
     addEventListener('pagehide',()=>{checkpoint();this.visit.leave(this.state)})
     addEventListener('resize',()=>{this.plan=null;this.quality();game.resize();this.invalidate()})
@@ -531,17 +526,8 @@ export class Strada {
       this.resetStats()
       this.quality()
     }
-    // A drive that has reached a place still on its way waits for it: the clock and the car stand still.
-    const wait=!still&&!!g.later?.missing(s.d)
-    if(wait!==!!this.waiting){
-      this.waiting=wait
-      if(wait)this.hud.toast('Loading the road ahead',1e6)
-      else this.hud.expire(Infinity)
-      this.dirty=true
-    }
     if(!still){
-      if(wait)this.step=0
-      else this.step+=clamp(seconds,0,.1)
+      this.step+=clamp(seconds,0,.1)
       while(this.step>=TICK&&!s.finished){
         const budget=TICK/impactRate(s)
         if(this.step<budget)break

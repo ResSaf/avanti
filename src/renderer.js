@@ -57,7 +57,6 @@ import {loadBridges} from './bridges.js'
 import {loadBasin} from './basin.js'
 import {SVEZIA,RIVIERA,CHUNK,roadPoint,heading,curve,grade,bank,clamp,smooth,blend,forests,mix} from './route.js'
 import {absent} from './absent.js'
-import {Later} from './later.js'
 
 const V=T.Vector3, M=T.Matrix4
 const defaultViews=[
@@ -81,11 +80,9 @@ function release(g){
   g.traverse(o=>{if(o.userData.own)o.geometry.dispose()})
 }
 export class Renderer {
-  // `whole` loads every place on the road before the game opens (the studio and its test pages).
-  constructor(canvas,report,whole=false){
+  constructor(canvas,report){
     this.canvas=canvas
     this.report=report
-    this.whole=whole
     this.r=new T.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',alpha:false,stencil:false})
     this.r.info.autoReset=false
     this.r.setClearColor(0x89949e)
@@ -160,13 +157,9 @@ export class Renderer {
     this.precipitation=new Rainfall(this.scene,this.u)
     this.crashes=new CrashFX(this.scene,this.u)
     this.u.crashLight={value:this.crashes.heat}
-    this.later=new Later(this.whole?{}:{
-      villages:()=>loadVillages(this.u,this.r,images),tunnels:()=>loadTunnels(this.u,images),
-      stella:()=>loadStella(this.u,images),forte:()=>loadForte(this.u,images),porto:()=>loadPorto(this.u)
-    },(key,made)=>this.arrive(key,made))
     const [villages,bridges,basin,cockpit,tunnels,funivia,stella,forte,wings,porto,ivy,sprigs,cascade,observatory,timing,understory,relief,strata,bankBeds,crinale,lampGlass,coast]=await Promise.all([
-      this.place('villages'),(SVEZIA||RIVIERA?absent():loadBridges(this.u,images)),(SVEZIA||RIVIERA?absent():loadBasin(this.u)),loadCockpit(this.u),
-      this.place('tunnels'),(SVEZIA||RIVIERA?absent():loadFunivia(this.u)),this.place('stella'),this.place('forte'),loadWings(this.u),this.place('porto'),(SVEZIA||RIVIERA?absent():loadIvy(this.u)),loadSprigs(this.u,habitat),(SVEZIA||RIVIERA?absent():loadCascata(this.u)),(SVEZIA||RIVIERA?absent():loadObservatory(this.u)),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),(SVEZIA||RIVIERA?absent():loadCrinale(this.u)),loadLampGlass(this.u),(SVEZIA||RIVIERA?absent():readRiva())
+      (SVEZIA?absent():loadVillages(this.u,this.r,images)),(SVEZIA||RIVIERA?absent():loadBridges(this.u,images)),(SVEZIA||RIVIERA?absent():loadBasin(this.u)),loadCockpit(this.u),
+      (SVEZIA||RIVIERA?absent():loadTunnels(this.u,images)),(SVEZIA||RIVIERA?absent():loadFunivia(this.u)),(SVEZIA||RIVIERA?absent():loadStella(this.u,images)),(SVEZIA||RIVIERA?absent():loadForte(this.u,images)),loadWings(this.u),(SVEZIA||RIVIERA?absent():loadPorto(this.u)),(SVEZIA||RIVIERA?absent():loadIvy(this.u)),loadSprigs(this.u,habitat),(SVEZIA||RIVIERA?absent():loadCascata(this.u)),(SVEZIA||RIVIERA?absent():loadObservatory(this.u)),loadTiming(this.u),loadSottobosco(this.u),falesiaData(),pietraData(),argineData(),(SVEZIA||RIVIERA?absent():loadCrinale(this.u)),loadLampGlass(this.u),(SVEZIA||RIVIERA?absent():readRiva())
     ].map(pending=>Promise.resolve(pending).then(result=>{notify();return result})))
     this.crinale=crinale
     this.lampGlass=lampGlass
@@ -225,22 +218,6 @@ export class Renderer {
     this.resize()
     this.stream(0,true)
     notify()
-  }
-  // A place on the road: nothing where this world has none, a stand-in where it comes later.
-  place(key){
-    if(SVEZIA||RIVIERA&&key!=='villages')return absent()
-    const {u,images}=this
-    return this.later.stand(key)??{villages:()=>loadVillages(u,this.r,images),tunnels:()=>loadTunnels(u,images),
-      stella:()=>loadStella(u,images),forte:()=>loadForte(u,images),porto:()=>loadPorto(u)}[key]()
-  }
-  // A place that came after the start takes over from its stand-in.
-  arrive(key,made){
-    this[key]?.root.removeFromParent()
-    this[key]=made
-    ;(key==='forte'||key==='porto'?this.basin.root:this.scene).add(made.root)
-    this.probeMark=this.mirrorMark=-Infinity
-    this.force=true
-    this.arrived?.(key)
   }
   model(id){
     if(this.data[id])return Promise.resolve(this.data[id])

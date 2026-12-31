@@ -258,8 +258,13 @@ export class Strada {
   // Ask whether a newer release is out. The start screen and the pause menu offer it; on the road a
   // short notice says so once, outside timed runs.
   async lookForRelease(){
-    const known=this.release.newer
-    if(!await this.release.check()||known)return
+    const known=this.release.newer,said=this.release.state
+    await this.release.check()
+    if(this.release.newer===known){
+      // Nothing new to offer, but the start screen says how the question went.
+      if(this.release.state!==said&&this.menu.page==='home')this.menu.build()
+      return
+    }
     if(['home','pause'].includes(this.menu.page))this.menu.build()
     else if(!this.menu.page&&!this.state.racing&&!this.state.competing)this.hud.toast('New version available · pause to update',5)
   }

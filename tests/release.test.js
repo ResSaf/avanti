@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Release,HOME} from '../src/release.js'
+import {Release,HOME,dated} from '../src/release.js'
 import server from '../server/index.js'
 
 const answer=released=>async()=>({ok:true,json:async()=>({released})})
@@ -40,11 +40,30 @@ test('No network, a failed answer or an unknown release never claims an update',
   assert.equal(await older.check(0),false)
 })
 
-test('The server tells any origin its release time and nothing else',async()=>{
-  const env={ASSETS:{fetch:async()=>new Response(JSON.stringify({released:1234}))}}
+test('The start screen says which release this is and how the question went',async()=>{
+  const noon=Date.UTC(2026,11,31,12)/1000,make=fetcher=>new Release(false,{released:noon,version:'1.1.0',origin:HOME,fetcher})
+  assert.equal(dated(noon),'31 Dec 2026')
+  const same=make(answer(noon))
+  assert.deepEqual(same.about,['Version 1.1.0','31 Dec 2026'])
+  await same.check(0)
+  assert.deepEqual(same.about,['Version 1.1.0','31 Dec 2026','Latest version'])
+  const behind=make(async()=>({ok:true,json:async()=>({released:noon+9,version:'1.2.0'})}))
+  await behind.check(0)
+  assert.equal(behind.about[2],'Update available')
+  assert.deepEqual(behind.offer,['Update now','Version 1.2.0'])
+  const odd=make(async()=>({ok:true,json:async()=>({released:noon+9,version:'<b>'})}))
+  await odd.check(0)
+  assert.deepEqual(odd.offer,['Update now','New version'])
+  const down=make(async()=>{throw Error('offline')})
+  await down.check(0)
+  assert.equal(down.about[2],'Could not check for updates')
+})
+
+test('The server tells any origin its version and release time and nothing else',async()=>{
+  const env={ASSETS:{fetch:async()=>new Response(JSON.stringify({released:1234,version:'1.1.0',other:1}))}}
   const response=await server.fetch(new Request('https://avanti.proximiti.se/api/version'),env)
   assert.equal(response.status,200)
   assert.equal(response.headers.get('Access-Control-Allow-Origin'),'*')
-  assert.deepEqual(await response.json(),{released:1234})
+  assert.deepEqual(await response.json(),{released:1234,version:'1.1.0'})
   assert.equal((await server.fetch(new Request('https://avanti.proximiti.se/api/version',{method:'POST'}),env)).status,405)
 })

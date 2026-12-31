@@ -149,13 +149,13 @@ export class HUD{
     const dest=Math.min(LENGTH,(section+1)*STAGE)
     const v=s.kmh*(this.imperial?.621371:1)
     const racing=s.competing&&s.race
-    if(this.current!==section||this.mode!==s.mode){
-      this.current=section;this.mode=s.mode
+    if(this.current!==section||this.mode!==s.mode||this.heat!==s.heat){
+      this.current=section;this.mode=s.mode;this.heat=s.heat
       text($('place'),sections[section].name)
       text($('next'),sections[section+1]?.name||finishName)
       $('timer').hidden=!(s.racing||racing)
       $('standing').hidden=!racing
-      text($('discipline'),racing?'Road race':'Time trial')
+      text($('discipline'),racing?(s.heat?'Stage '+(s.heat.leg+1)+' of 6':'Road race'):'Time trial')
       this.root.classList.toggle('inEvent',!!(racing||s.racing))
       this.nextMap=0
     }

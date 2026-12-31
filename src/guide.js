@@ -78,8 +78,8 @@ export function guide(progress,item,imperial=false){
     note='Any car and any time will do.'
     start=away||{action:'tour',label:'Open The whole road'}
   }else if(item.id==='podium'||item.id==='winner'){
-    steps=[...travel,'Open Road race on the start screen.','You start last of six cars. The race is '+far(24000,imperial)+'.',
-      item.id==='winner'?'Cross the line first.':'Cross the line first, second or third.']
+    steps=[...travel,'Open Road race on the start screen.','Choose Stage race to drive six stages of '+far(4000,imperial)+', one at a time, or drive all of it in one go.',
+      item.id==='winner'?'Be first across the last finish line.':'Be first, second or third across the last finish line.']
     note=(d.place?'Your best place so far is '+d.place+'. ':'')+'Difficulty can be changed on the race page.'
     start=away||{action:'race',label:'Open Road race'}
   }else if(item.id==='weather'){

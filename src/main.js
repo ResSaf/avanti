@@ -2,6 +2,7 @@ import {profiles,pixelBudget} from './fidelity.js'
 import {showPlates} from './plates.js'
 import {warmDevice,loaderProgress} from './warmup.js'
 import {Journey} from './journey.js'
+import {StageRace,LEGS} from './stage-race.js'
 import {Release} from './release.js'
 import {FramePacer,frameRates} from './pacing.js'
 import {nextScale,resolutionPlan,WorkTimer} from './driving-resolution.js'
@@ -79,6 +80,7 @@ export class Strada {
     this.trial=new Trial()
     this.stages=new StageBook(staging)
     this.progress=new Progress(staging,staging)
+    this.stageRace=new StageRace(staging)
     this.unlocked=[]
     this.profile=new Profile(this,staging)
     this.board=new Board(this,staging)
@@ -225,8 +227,9 @@ export class Strada {
   resetStats(){this.stats={start:0,count:0,steady:0,seconds:0,fast:0,lag:0}}
   // With no arguments, repeat what is in hand: the same stage in a time
   // trial, otherwise the whole route from the lake.
-  restart(distance,mode=this.state.mode,stage=null,guest=null){
+  restart(distance,mode=this.state.mode,stage=null,guest=null,heat=null){
     if(distance===undefined){
+      heat=this.state.heat
       stage=mode==='trial'?this.state.stage:null
       distance=stage?stageStart(stage):0
       // A retry keeps the run it was racing.
@@ -236,7 +239,7 @@ export class Strada {
     this.visit.leave(this.state)
     if(mode!=='trial')stage=null
     this.state.difficulty=this.prefs.difficulty
-    this.state.reset(distance,mode,stage)
+    this.state.reset(distance,mode,stage,heat)
     this.trial.select(stage,this.stages.best(stage),staging)
     this.journey.begin(this.state)
     this.trial.start(this.state)
@@ -462,11 +465,17 @@ export class Strada {
         this.profile.push()
       }else hud.toast(this.sectors.notice(s,this.trial,this.prefs.rival),3)
     }
+    // A pursuit start: the last seconds on the line, then go.
+    if(type==='count'){
+      hud.toast(data?'Start in '+data:'Go',data?1.2:1)
+      this.audio.cue(data?'tap':'confirm')
+    }
     if(type==='finish'){
       if(s.pair){this.menu.show('duoFinish');return}
       // Achievements. A timed run counts only when it is valid.
       const peak=s.peak
       this.unlocked=this.progress.record(
+        s.heat&&s.heat.leg+1<LEGS?{}:
         s.competing?{kind:'race',place:s.race.place}:
         s.racing&&s.valid&&s.stage?{kind:'stage',id:s.stage.id,penalty:s.penalty,time:s.timing,pace:this.trial.paceTime,peak,weather:this.prefs.weather}:
         s.racing&&s.valid?{kind:'tour',time:s.timing,peak,weather:this.prefs.weather}:
@@ -476,6 +485,7 @@ export class Strada {
       else if(s.racing&&s.valid&&(!this.prefs.best||s.timing<this.prefs.best)){
         this.record=true;this.prefs.best=s.timing;this.save()
       }
+      if(s.heat)this.stageRace.finish(s.heat,s.race)
       this.journey.finish(s)
       this.sectors.finish(s,this.trial,this.prefs.rival)
       this.trial.finish(s,this.record,!staging)

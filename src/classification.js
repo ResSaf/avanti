@@ -1,17 +1,19 @@
 import {lineup,colours} from './motor.js'
 import {raceGrid} from './race.js'
 import {timeStr} from './route.js'
+import {overall} from './stage-race.js'
 import {lengthLabel} from './hud.js'
 
 // Keep finished times separate from the live distance to the leader.
-// The field freezes the instant you cross. No invented times for cars behind.
+// The field freezes the instant you cross. No invented times for cars behind,
+// except in a stage race, where the next start needs a gap for each of them.
 export function raceTable(s,p){
   const grid=!s.competing
   const rows=grid?[...raceGrid,{name:'You',player:true,carId:s.carId}]:s.race.order
   const first=rows[0]
   const gap=r=>{
     if(grid)return ''
-    if(r===first)return r.finishTime==null?'Leader':timeStr(r.finishTime)
+    if(r===first)return r.finishTime==null?'Leader':timeStr(r.finishTime+s.race.base)
     if(r.finishTime!=null)return '+'+(r.finishTime-first.finishTime).toFixed(3)+' s'
     const d=first.d-r.d
     if(d<.05)return 'Level'
@@ -24,6 +26,17 @@ export function raceTable(s,p){
       return '<tr'+(r.player?' class="playerRow"':'')+'><td>'+(i+1)+'</td><th scope="row">'+r.name+'</th>'+
         '<td><i style="--paint:'+colours[tint][1]+'"></i>'+lineup[r.carId].name+'</td>'+
         (grid?'':'<td>'+gap(r)+'</td>')+'</tr>'
+    }).join('')+'</tbody></table>'
+}
+// The standings between two stages, in starting order.
+export function overallTable(heat,s,p){
+  const cars=new Map(raceGrid.map(g=>[g.name,g]))
+  return '<table class="lapChart places"><thead><tr><th>Pos</th><th>Driver</th><th>Car</th><th>Starts</th></tr></thead><tbody>'+
+    overall(heat).map((r,i)=>{
+      const g=cars.get(r.name),tint=g?g.tint:p.paints[s.carId]
+      return '<tr'+(g?'':' class="playerRow"')+'><td>'+(i+1)+'</td><th scope="row">'+r.name+'</th>'+
+        '<td><i style="--paint:'+colours[tint][1]+'"></i>'+lineup[g?g.carId:s.carId].name+'</td>'+
+        '<td>'+(i?'+'+r.gap.toFixed(1)+' s':'First')+'</td></tr>'
     }).join('')+'</tbody></table>'
 }
 export function raceResult(s){

@@ -451,7 +451,8 @@ export class Strada {
     // Free drive earns the road a sector at a time, wherever the drive began.
     const toured=()=>{
       const index=s.sector-1
-      if(s.racing||s.competing||s.pair||s.entry>index*STAGE+100)return []
+      // The six sectors are those of Passo Sera, not the parts of another road.
+      if(WORLD!=='italia'||s.racing||s.competing||s.pair||s.entry>index*STAGE+100)return []
       return this.progress.record({kind:'sector',index})
     }
     if(type==='split'){

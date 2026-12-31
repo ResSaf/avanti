@@ -1,7 +1,7 @@
 import {groups,preferenceRows,touchLabels,adjustVolume,lockReason} from './settings.js'
 import {qualityNames} from './fidelity.js'
 import {difficultyNames} from './race.js'
-import {raceTable,raceResult} from './classification.js'
+import {raceTable,raceResult,overallTable} from './classification.js'
 import {icon,brand} from './icons.js'
 import {apertures,focusLabels,cabinFocus} from './lens.js'
 import {interiorFirst,limitView,photoCount,photoLabels,photoView} from './photo-views.js'
@@ -15,6 +15,7 @@ import {tracks} from './audio.js'
 import {actions,fixedLabels} from './keymap.js'
 import {stages,nextStage,stageById,stageStart,stageLength} from './stages.js'
 import {guide,sorted} from './guide.js'
+import {LEGS,MAX_GAP,legName,overall} from './stage-race.js'
 import {achievements,rewardName,medalNames,medalTime,medalFor} from './progress.js'
 import {boards,carName,driver} from './board.js'
 // Text that did not come from this code is written into the page as text, never as markup.
@@ -236,6 +237,7 @@ export class Menu {
     const times=s.sectorTimes.length?row('splits','Sector times','flag'):''
     const normalHints=hints(['resume','Drive','W'],['select','Select','Enter'],['back','Back','Esc'])
     const backHint=hints(['select','Select','Enter'],['back','Back','Esc'])
+    const tour=this.app.stageRace.saved,legNote=tour?'Stage '+(tour.leg+1)+' of '+LEGS:''
     let body='',footer=normalHints
     if(this.page==='home'){
       // The start screen: choose the car, the music and what to drive before the engine starts.
@@ -244,7 +246,7 @@ export class Menu {
         (saved?row('bookmarkNow','Resume last drive','pin',km(saved/1000)):'')+
         row('garage','Car','car',car.name)+
         row('trial',SVEZIA?'Special stages':'Time trial','timer')+
-        (SVEZIA||RIVIERA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+
+        (SVEZIA||RIVIERA?'':gate('mode','race','Road race',row('race','Road race','chequers',legNote)))+
         (this.app.duo.online?row('lobby','Private drive','duo'):'')+
         songRow+row('radio','Music','music',song?'Apple Music':this.app.radio.label)+
         row('worlds','Roads','flag',routeName)+
@@ -254,7 +256,7 @@ export class Menu {
     }
     if(this.page==='pause'){
       const challenge=s.competing?row('standings','Standings','chequers',s.race.place+' / '+s.race.total)+row('endRace','Leave race','road'):
-        (s.racing||SVEZIA||RIVIERA?'':gate('mode','race','Road race',row('race','Road race','chequers')))+row('trial',s.racing?'Leave time trial':SVEZIA?'Special stages':'Time trial','timer')
+        (s.racing||SVEZIA||RIVIERA?'':gate('mode','race','Road race',row('race','Road race','chequers',legNote)))+row('trial',s.racing?'Leave time trial':SVEZIA?'Special stages':'Time trial','timer')
       body='<nav>'+row('resume','Resume','resume')+(event&&s.started?'':row('garage','Change car','car'))+
         (!event&&this.app.duo.online?row('lobby','Private drive','duo'):'')+bookmark+row('route','Route map','pin')+challenge+times+
         (event||s.pair?'':row('worlds','Roads','flag',routeName))+
@@ -409,13 +411,16 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='race'){
-      body='<div class="stack"><div class="kicker">'+routeName+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
-        '<div class="detail">Start on throttle. The first car across the line wins. Watch for wet braking zones and slower cars in the tunnels.</div>'+
-        raceTable(s,p)+row('raceNow','Start race','chequers')+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
+      body=tour?'<div class="stack"><div class="kicker">'+difficultyNames[tour.difficulty]+' &nbsp; / &nbsp; '+legNote+'</div><div class="subhead">Next: '+legName(tour.leg)+'</div>'+
+        '<div class="detail">'+pursuitNote(tour)+'</div>'+
+        overallTable(tour,s,p)+row('raceNext','Drive stage '+(tour.leg+1),'chequers',legName(tour.leg))+row('raceOver','New race','restart')+row('back','Back','left')+'</div>':
+        '<div class="stack"><div class="kicker">'+routeName+' &nbsp; / &nbsp; '+km(LENGTH/1000)+'</div><div class="subhead">Six cars to '+finishName+'</div>'+
+        '<div class="detail">Stage race: one sector at a time. You can stop after each and go on another day. Your lead or your gap comes along to the next start.</div>'+
+        raceTable(s,p)+row('raceTour','Stage race','chequers',LEGS+' × '+km(STAGE/1000))+row('raceNow','In one go','road',km(LENGTH/1000))+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty])+row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='standings'){
-      body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+km(24)+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
+      body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+(s.heat?'Stage '+(s.heat.leg+1)+' of '+LEGS:km(24))+'</div><div class="subhead">'+(s.finished?raceResult(s):timeStr(s.timing))+'</div>'+
         raceTable(s,p)+row('back','Back','left')+'</div>'
       footer=backHint
     }
@@ -432,18 +437,20 @@ export class Menu {
     if(this.page==='quit'){
       const losing=event&&s.started&&!s.finished
       body='<div class="stack"><div class="subhead">Are you sure?</div><div class="detail">'+
-        (losing?'This '+(s.competing?'race':'timed run')+' ends here and does not count. ':'Your place on the road is saved for Resume last drive. ')+
+        (losing&&s.heat?(tour?'You can drive this stage again from its start. ':'This stage ends here and does not count. '):losing?'This '+(s.competing?'race':'timed run')+' ends here and does not count. ':'Your place on the road is saved for Resume last drive. ')+
         'You go back to the start screen.</div>'+row('quitNow','Yes','close')+row('back','No','left')+'</div>'
       footer=backHint
     }
-    if(['restart','trial','endTrial','endRace','travel','bookmark'].includes(this.page)){
+    if(['restart','trial','endTrial','endRace','raceOver','travel','bookmark'].includes(this.page)){
       const message={
         restart:s.stage?['Retry '+s.stage.name,'Back to the start line of this stage. The clock starts again on throttle.','Retry stage','restartNow']:
+          s.heat?['Back to the start of stage '+(s.heat.leg+1),'Drive '+legName(s.heat.leg)+' again, with the same gaps at the start.','Restart stage','restartNow']:
           s.competing?['Back to the grid','Start this race again from the grid.','Restart race','restartNow']:
           s.racing?['Back to the start','Start the whole road again. The clock starts on throttle.','Retry time trial','restartNow']:
           ['Back to the lake','Start the road again from the first sector, in free drive.','Restart','restartNow'],
         trial:['One road. Six sectors.','Drive all '+km(24)+' to '+finishName+' against the clock. Traffic and cruise are off. Impacts and recoveries add time. The clock starts on throttle.','Start time trial','trialNow'],
-        endRace:['Switch to free drive','End this race and continue from here in a repaired car.','Leave race','endRaceNow'],
+        raceOver:['Start a new race?','The race you are in, at '+legNote.toLowerCase()+', is replaced when you finish the first new stage.','New stage race','raceTour'],
+        endRace:s.heat&&tour?['Switch to free drive','Continue from here in a repaired car. The race waits at '+legNote.toLowerCase()+'.','Leave race','endRaceNow']:['Switch to free drive','End this race and continue from here in a repaired car.','Leave race','endRaceNow'],
         endTrial:['Switch to free drive','End this attempt and continue driving from here.','Leave time trial','endTrialNow'],
         bookmark:[sections[Math.floor(mark/STAGE)].name,'Pick up at '+km(mark/1000)+' in the '+car.name+'. You’ll start parked with a repaired car.','Continue drive','bookmarkNow'],
         travel:[sections[this.choice||0].name,'Start a new drive here with your current car and paint.','Start drive','travelNow']
@@ -452,7 +459,7 @@ export class Menu {
       const rival=line===this.app.trial.best&&line?'Best ghost':line?(p.rival===0?'Auto':'Pace car'):'Off'
       body='<div class="stack"><div class="subhead">'+message[0]+'</div><div class="detail">'+message[1]+'</div>'+
         (this.page==='trial'?stats([['Personal best',p.best?timeStr(p.best):'—']]):'<br>')+
-        row(message[3],message[2],'resume')+(this.page==='trial'?adjust('set-rival','Rival',rival+(line?' · '+timeStr(line.duration):'')):'')+row('back','Back','left')+'</div>'
+        row(message[3],message[2],'resume')+(this.page==='raceOver'?row('raceNow','In one go','road',km(LENGTH/1000))+adjust('set-difficulty','Difficulty',difficultyNames[p.difficulty]):'')+(this.page==='trial'?adjust('set-rival','Rival',rival+(line?' · '+timeStr(line.duration):'')):'')+row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='splits'){
@@ -470,12 +477,21 @@ export class Menu {
       if(pace)medalNote='<p class="unlockNote medalLine">'+(won?'<i class="medal m'+won+'"></i><b>'+medalNames[won]+' time</b>':'<b>No medal yet</b>')+
         (won<3?' &nbsp; '+medalNames[won+1]+' at '+timeStr(medalTime(pace,won+1)):'')+'</p>'
     }
-    if(this.page==='finish'&&s.competing){
+    if(this.page==='finish'&&s.heat&&s.heat.leg+1<LEGS){
+      // Between two stages: how it went, how the next one starts, go on or stop.
+      const leg=s.heat.leg
+      labelsMap.finish=['1st','2nd','3rd','4th','5th','6th'][s.race.place-1]+' overall'
+      body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; Stage '+(leg+1)+' of '+LEGS+' &nbsp; / &nbsp; '+legName(leg)+'</div>'+
+        '<div class="subhead">'+timeStr(s.timing)+'</div>'+(tour?'<div class="detail">'+pursuitNote(tour)+'</div>':'')+
+        row('raceNext','Next stage','resume',legName(leg+1))+row('raceStop','Stop for now','close','Saved')+
+        raceTable(s,p)+row('restartNow','Drive this stage again','restart')+row('photo','Photo mode','photo')+'</div>'
+      footer=hints(['select','Select','Enter'])
+    }else if(this.page==='finish'&&s.competing){
       const h=s.race.place===1?'Winner':s.race.place+' of '+s.race.total
       labelsMap.finish=h
       body='<div class="stack"><div class="kicker">'+difficultyNames[s.race.difficulty]+' &nbsp; / &nbsp; '+finishName+' &nbsp; / &nbsp; '+km(24)+'</div>'+
-        '<div class="subhead">'+timeStr(s.timing)+(s.race.place>1?' &nbsp; <small>+'+s.race.leaderGapTime.toFixed(3)+' s</small>':'')+'</div>'+
-        earned+raceTable(s,p)+row('restartNow','Race again','restart')+times+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
+        '<div class="subhead">'+timeStr(s.heat?s.race.base+s.race.player.finishTime:s.timing)+(s.race.place>1?' &nbsp; <small>+'+s.race.leaderGapTime.toFixed(3)+' s</small>':'')+'</div>'+
+        earned+raceTable(s,p)+(s.heat?row('raceTour','New stage race','chequers')+row('restartNow','Drive the last stage again','restart'):row('restartNow','Race again','restart')+times)+row('freeNow','Free drive','road')+row('photo','Photo mode','photo')+'</div>'
       footer=hints(['select','Select','Enter'])
     }else if(this.page==='finish'){
       body='<div class="stack"><div class="kicker">'+(s.racing?(this.app.record?'New personal best':s.stage?'Stage':'Time trial'):'Drive complete')+'</div><div class="subhead">'+(s.stage?s.stage.name:finishName)+'</div>'+medalNote+earned+
@@ -579,7 +595,7 @@ export class Menu {
     if(name==='challengeNow'){if(app.challenge)app.board.race(app.challenge,true);return}
     // Nothing locked can be started, whatever sent the action.
     const barred=name.startsWith('stage-')?['stage',name.slice(6)]:name.startsWith('car-')?['car',Number(name.slice(4))]:
-      name==='tour'||name==='trialNow'?['mode','tour']:name==='race'||name==='raceNow'?['mode','race']:null
+      name==='tour'||name==='trialNow'?['mode','tour']:['race','raceNow','raceTour','raceNext'].includes(name)?['mode','race']:null
     if(barred&&!app.progress.has(...barred))return
     if(name==='tune'){
       if(!app.progress.has('tune',s.carId)||event&&s.started)return
@@ -620,7 +636,7 @@ export class Menu {
       else if(this.page==='settings'||this.page==='workshop'&&this.items[this.index]?.dataset.action!=='factory')this.act('select',right?1:-1)
       else if(this.page==='trial')this.act('set-rival',right?1:-1)
       else if(this.page==='board')this.act('board-stage',right?1:-1)
-      else if(this.page==='race')this.act('set-difficulty',right?1:-1)
+      else if(this.page==='race'&&!app.stageRace.saved)this.act('set-difficulty',right?1:-1)
       return
     }
     if((name==='repairDrive'||name==='pilotDrive')&&this.page==='pause'){
@@ -633,6 +649,8 @@ export class Menu {
     if(name==='drive'){app.audio.cue('tap');this.close();return}
     // Quit asks first, with No selected, so a slip of the thumb costs nothing.
     if(name==='quit'){if(!s.pair)this.go('quit',1);return}
+    // The race is already saved after a stage: stopping is going to the start screen.
+    if(name==='raceStop'&&s.heat&&s.finished)name='quitNow'
     if(name==='quitNow'){
       if(s.pair)return
       // Keep the place on the road for Resume last drive, then park at the start behind the start screen.
@@ -701,11 +719,17 @@ export class Menu {
     app.audio.cue('confirm')
     if(event&&s.started&&(name.startsWith('car-')||name.startsWith('paint-')||name.startsWith('order-')||['factory','repaint','garage','workshop'].includes(name)))return
     if(event&&(name.startsWith('site-')||name.startsWith('sector-')||['siteNow','travelNow','bookmarkNow','race','raceNow','lookouts'].includes(name)))return
+    if(event&&!s.finished&&['raceTour','raceNext','raceStop','raceOver'].includes(name))return
     // A finished run may go straight on to another stage or the whole road.
     if(event&&!s.finished&&(name==='trialNow'||name==='tour'||name.startsWith('stage-')))return
     if(s.competing&&['trial','endTrial','endTrialNow'].includes(name))return
     if(!s.competing&&['endRace','endRaceNow','standings'].includes(name))return
     if(name==='raceNow'){app.restart(0,'race');return}
+    if(name==='raceTour'){app.restart(0,'race',null,null,app.stageRace.first(p.difficulty));return}
+    if(name==='raceNext'){
+      if(app.stageRace.saved)app.restart(0,'race',null,null,app.stageRace.saved)
+      return
+    }
     if(name==='endRaceNow'){app.restart(s.d,'drive');return}
     if(name.startsWith('car-')){
       const id=Number(name.slice(4))
@@ -778,4 +802,13 @@ export class Menu {
     else if(name==='trial')this.go('stages')
     else this.go(name)
   }
+}
+
+// How the next stage starts, for the player: who is ahead and by how much.
+const placeNames=['first','second','third','fourth','fifth','last']
+function pursuitNote(tour){
+  const list=overall(tour),i=list.findIndex(r=>r.name==='You'),me=list[i]
+  if(!i)return 'You start first. '+list[1].name+' sets off '+list[1].gap.toFixed(1)+' s behind you.'
+  return 'You start '+placeNames[i]+', '+(me.gap-list[i-1].gap).toFixed(1)+' s behind '+list[i-1].name+
+    (i>1?' and '+me.gap.toFixed(1)+' s behind the leader':'')+'.'+(me.gap>=MAX_GAP?' Nobody starts more than '+MAX_GAP+' s behind.':'')
 }

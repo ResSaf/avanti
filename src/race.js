@@ -2,7 +2,7 @@ import {climate} from './climate.js'
 import {damp,resetChassis,setRatio,stepChassis,suspension} from './chassis.js'
 import {barrierContact,vehicleContact} from './contact.js'
 import {lineup,paint} from './motor.js'
-import {LENGTH,clamp,curve,smooth} from './route.js'
+import {LENGTH,STAGE,clamp,curve,smooth} from './route.js'
 
 const {abs,cos,sin,max,min,sign,sqrt}=Math
 export const difficultyNames=['Club','Pro']
@@ -35,21 +35,49 @@ function weather(s,t){
   t.sampleWater=s.sampleWater
 }
 
+// The grid is two abreast, three rows deep, with the last row on the line.
+// Slot 0 is the front row. `ROWS` is the standing start time in s from the
+// row ahead of the line, so nobody gains from starting nearer.
+const ROW=17.5,ROWS=[0,2.6,3.7]
+const slotDistance=k=>(2-(k>>1))*ROW
+const slotSide=k=>k%2?1:-1
+// Longest time in s the player waits on the line for a pursuit start.
+const WAIT=5
+const nameOfPlayer='You'
+
+// A stage race starts each stage as a pursuit: in the overall order, with
+// the overall gaps. Give every slot the race time at which it may go.
+// Whoever crosses the finish line first then also leads overall.
+function pursuit(heat){
+  const names=[...raceGrid.map(g=>g.name),nameOfPlayer]
+  const totals=heat?.leg>0?heat.totals:null
+  if(totals)names.sort((a,b)=>totals[a]-totals[b])
+  const best=totals?totals[names[0]]:0
+  const release=[]
+  names.forEach((name,k)=>{
+    const gap=totals?totals[name]-best:0
+    release[k]=max(0,gap-ROWS[k>>1],release[k-2]??0)
+  })
+  return {base:best,slot:new Map(names.map((name,k)=>[name,k])),release}
+}
+
 // Use the same engine, tyres, gearbox, brakes, active aero and suspension
 // as Drive. The speed alias exposes the ordinary traffic collision API.
 class Opponent {
-  constructor(s,i,level){
+  constructor(s,i,level,slot,release,from){
     const driver=this.driver=drivers[i]
     const entry=raceGrid[i]
     this.name=entry.name
-    this.grid=i+1
+    this.grid=slot+1
+    this.from=from
+    this.release=release
     this.variant=this.id=this.carId=entry.carId
     this.tint=entry.tint
     this.car=lineup[this.id]
     this.railPaint=paint(this.tint).toArray()
-    this.side=i%2?1:-1
+    this.side=slotSide(slot)
     this.l=this.targetLane=this.lane=this.side*1.67
-    this.d=this.before=(2-(i>>1))*17.5
+    this.d=this.before=from+slotDistance(slot)
     this.time=this.delay=this.travel=this.commit=0
     this.repairs=0
     // At most one pending independent collision per entrant. Cars outside
@@ -84,19 +112,37 @@ function entry(name,grid,carId,tint,d,car){
 }
 
 export function resetRace(s){
-  const level=s.difficulty===1?1:0
-  const order=[]
+  const level=(s.heat?s.heat.difficulty:s.difficulty)===1?1:0
+  const heat=s.heat,from=heat?heat.leg*STAGE:0
+  const {base,slot,release}=pursuit(heat)
+  const order=[],mine=slot.get(nameOfPlayer)
   s.traffic=[]
-  s.l=1.67
+  s.l=1.67*slotSide(mine)
+  s.d=from+slotDistance(mine)
   for(let i=0;i<raceGrid.length;i++){
-    const t=new Opponent(s,i,level)
+    const k=slot.get(raceGrid[i].name)
+    const t=new Opponent(s,i,level,k,release[k],from)
+    t.passed=k>mine
     s.traffic.push(t)
     order.push(entry(t.name,t.grid,t.id,t.tint,t.d,t))
   }
-  const player=entry('You',6,s.carId,null,s.d,null)
+  const player=entry(nameOfPlayer,mine+1,s.carId,null,s.d,null)
   order.push(player)
-  s.race={order,player,difficulty:level,total:order.length,place:order.length,
+  order.sort((a,b)=>a.grid-b.grid)
+  s.race={order,player,difficulty:level,total:order.length,place:mine+1,from,to:s.goal,base,release:release[mine],
     gap:order[0].d-s.d,ahead:0,behind:null,leaderGapTime:null,elapsed:0,nextPlan:0}
+  // Someone far behind would wait a long time. Drive the leaders on their
+  // way first, so that only the last few seconds are left on the line.
+  if(release[mine]>WAIT){
+    const dt=1/120,{started,passes}=s
+    s.started=true
+    while(s.race.elapsed<release[mine]-WAIT){
+      stepRace(s,dt)
+      scoreRace(s,s.d,dt)
+    }
+    s.started=started
+    s.passes=passes
+  }
 }
 
 // Look ahead far enough to brake for the next turn. Braking distance
@@ -157,7 +203,7 @@ function plan(s,t){
 
   // Commit before drawing alongside. The occupied lane check includes
   // approaching cars from behind and the intended side of other passers.
-  if(leader&&t.time>t.commit&&t.d>34&&gap>5.7){
+  if(leader&&t.time>t.commit&&t.d-t.from>34&&gap>5.7){
     const v=leadingSpeed(leader),closure=max(0,u-v)
     if(gap<min(125,40+closure*2.07)&&
         (v<free-.86||closure>1.2||leader.wrecked||leader.delay>.12)){
@@ -173,7 +219,7 @@ function plan(s,t){
   // someone is alongside, hold a predictable line and leave a car width.
   const apex=curve(t.d+9)*144-curve(t.d+69)*78
   const line=clamp(apex,-1,1)*1.39+.29*side
-  const paired=close||t.d<72||t.time<t.commit
+  const paired=close||t.d-t.from<72||t.time<t.commit
   let lane=paired?1.87*side:line
   if(!paired&&abs(t.l)>.83)side=sign(t.l)
   let low=-2.87,high=2.87
@@ -246,17 +292,17 @@ function navigate(t,dt){
   const lost=abs(t.yaw)>.42||abs(t.sideVel)>3.42
   const want=lost?min(8.9,t.targetSpeed):t.targetSpeed
   const deficit=want-u
-  const waiting=t.time<t.reaction||t.delay>0||t.wrecked
+  const waiting=t.time<t.release+t.reaction||t.delay>0||t.wrecked
   input.turn=clamp((t.lane-t.l)*.466-t.lat*.108,-.963,.963)
   // Launch at the traction limit, then settle into each driver's own pace.
-  const throttle=t.power+(1-t.power)*(1-smooth(42,104,t.d))
+  const throttle=t.power+(1-t.power)*(1-smooth(42,104,t.d-t.from))
   input.throttle=waiting?0:clamp(.19+deficit*.364,0,throttle)
   input.brake=waiting?(u>.1 ? .44:.25):want<.4&&u<1 ? .36:clamp(-deficit*.173,0,.91)
   stepChassis(t,input,dt)
   t.travel+=t.vel*dt
 }
 
-function runOff(t,dt){
+function runOff(t,dt,to){
   // Let the car coast out of the visible finish chute rather than stop
   // on the line. The official distance and time are already locked.
   t.d+=max(1,t.vel)*dt
@@ -264,7 +310,7 @@ function runOff(t,dt){
   t.yaw=damp(t.yaw,0,3.6,dt)
   t.roll=damp(t.roll,0,5.2,dt)
   t.steer=damp(t.steer,0,5.2,dt)
-  if(t.d>LENGTH+68)t.active=false
+  if(t.d>to+68)t.active=false
 }
 
 function visible(s){
@@ -294,7 +340,7 @@ export function stepRace(s,dt){
     if(!t.active)continue
     t.before=t.d
     t.time=r.elapsed+dt
-    if(t.finished)runOff(t,dt)
+    if(t.finished)runOff(t,dt,r.to)
     else navigate(t,dt)
   }
   // Opponents remain fully simulated even kilometres outside the camera.
@@ -311,9 +357,30 @@ export function stepRace(s,dt){
   visible(s)
 }
 
-function crossing(body,from,start,dt){
+function crossing(body,from,start,dt,to){
   const speed=max(.01,leadingSpeed(body)/(1-body.l*curve(from)))
-  return start+clamp((LENGTH-from)/speed,0,dt)
+  return start+clamp((to-from)/speed,0,dt)
+}
+
+// The next stage needs a gap to the cars still on the road when the player
+// finishes. Take the pace each driver wants over the metres that are left,
+// scaled by how that driver has actually done so far on this stage.
+function travelTime(t,level,from,to){
+  const ghost=Object.create(t)
+  ghost.vel=max(8,t.vel)
+  let time=0
+  for(let d=from;d<to;d+=10){
+    ghost.d=d
+    ghost.vel=max(8,pace(ghost,level))
+    time+=min(10,to-d)/ghost.vel
+  }
+  return time
+}
+function arrival(t,r){
+  const driven=t.d-t.from,used=r.elapsed-t.release
+  const scale=driven>400&&used>0?clamp(used/travelTime(t,r.difficulty,t.from,t.d),.9,1.7):1.2
+  const idle=max(0,t.release-r.elapsed)+(t.wrecked?max(0,5-t.wreckTime)+3:0)
+  return r.elapsed+idle+travelTime(t,r.difficulty,t.d,r.to)*scale
 }
 
 function byPlace(a,b){
@@ -326,7 +393,7 @@ function byPlace(a,b){
 }
 function standings(s){
   const r=s.race,order=r.order
-  for(const row of order)row.d=row.finishTime==null?clamp((row.car||s).d,0,LENGTH):LENGTH
+  for(const row of order)row.d=row.finishTime==null?clamp((row.car||s).d,0,r.to):r.to
   order.sort(byPlace)
   for(let i=0;i<order.length;i++)order[i].place=i+1
   const i=r.player.place-1
@@ -343,8 +410,8 @@ export function scoreRace(s,before,dt){
   for(const row of order){
     const t=row.car||s
     if(row.finishTime!=null)continue
-    if(t.d>=LENGTH&&!t.wrecked){
-      row.finishTime=crossing(t,row.player?before:t.before,r.elapsed,dt)
+    if(t.d>=r.to&&!t.wrecked){
+      row.finishTime=crossing(t,row.player?before:t.before,r.elapsed,dt,r.to)
       if(!row.player){
         t.finished=true
         t.finishTime=row.finishTime
@@ -352,10 +419,14 @@ export function scoreRace(s,before,dt){
     }
   }
   r.elapsed+=dt
+  if(s.heat&&r.player.finishTime!=null)for(const row of order){
+    if(row.finishTime==null)row.finishTime=max(r.player.finishTime+.02,arrival(row.car,r))
+  }
   standings(s)
   if(r.player.finishTime!=null){
-    r.elapsed=s.runTime=r.player.finishTime
-    r.leaderGapTime=max(0,s.runTime-order[0].finishTime)
+    r.elapsed=r.player.finishTime
+    s.runTime=r.elapsed-r.release
+    r.leaderGapTime=max(0,r.elapsed-order[0].finishTime)
   }
   for(const t of s.traffic){
     const gain=s.d-t.d

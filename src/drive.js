@@ -11,6 +11,8 @@ import {scoreRace} from './race.js'
 
 const {abs,ceil,cos,exp,max,min,sin}=Math
 export const TICK=1/120
+// The handbrake: holding the footbrake at rest would select reverse.
+const standing={throttle:0,brake:0,turn:0,hand:1}
 const emptyInput={throttle:0,brake:0,turn:0,hand:0}
 
 // Reserve extra solver steps only when fast-moving hulls could touch.
@@ -68,17 +70,19 @@ export class Drive {
   }
   // A stage is a timed run between two sector lines. It only applies to
   // a time trial that starts on the stage's own line.
-  reset(distance=0,mode=this.mode,stage=null){
+  reset(distance=0,mode=this.mode,stage=null,heat=null){
     if(mode!=='pair')this.pair=null
     if(mode!=='trial')stage=null
-    const d=mode==='race'?0:stage?stage.from*STAGE:clamp(distance,0,LENGTH)
+    // A stage of a stage race: {leg,difficulty,totals}. See stage-race.js.
+    this.heat=heat=mode==='race'?heat:null
+    const d=mode==='race'?(heat?heat.leg*STAGE:0):stage?stage.from*STAGE:clamp(distance,0,LENGTH)
     this.stage=stage
-    this.goal=stage?stage.to*STAGE:LENGTH
+    this.goal=heat?(heat.leg+1)*STAGE:stage?stage.to*STAGE:LENGTH
     this.hitHistory.clear()
     this.rails=new RailHistory()
     Object.assign(this,{mode,d,l:1.38,time:0,idle:0,penalty:0,runTime:0,peak:0,
-      started:false,finished:false,sector:stageAt(d),entry:d,passes:0,
-      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:d===0||!!stage,prevHeading:heading(d)})
+      started:false,finished:false,count:0,sector:stageAt(d),entry:d,passes:0,
+      sectorTimes:[],sectorPeaks:[],legPeak:0,lastGate:0,autopilot:false,valid:d===0||!!stage||!!heat,prevHeading:heading(d)})
     if(this.weather!=null)climate(this,this.weather,d)
     resetChassis(this)
     resetTraffic(this,d)
@@ -91,6 +95,8 @@ export class Drive {
   get timing(){return this.runTime+this.penalty}
   get racing(){return this.mode==='trial'}
   get competing(){return this.mode==='race'}
+  // Seconds left on the line before this car may go in a pursuit start.
+  get hold(){return this.competing&&this.started?max(0,this.race.release-this.race.elapsed):0}
   recover(){
     if(this.finished)return
     this.hitHistory.clear()
@@ -230,8 +236,17 @@ export class Drive {
       this.started=true
       this.event('start')
     }
+    const hold=this.hold
+    if(hold>0){
+      control=standing
+      const n=ceil(hold)
+      if(n!==this.count)this.event('count',this.count=n)
+    }else if(this.count){
+      this.count=0
+      this.event('count',0)
+    }
     this.time+=dt
-    if(this.started)this.runTime+=dt
+    if(this.started&&!hold)this.runTime+=dt
     this.idle=active?0:this.idle+dt
     this.hitTimer=max(0,this.hitTimer-dt)
     this.damage*=exp(-dt*5.7)

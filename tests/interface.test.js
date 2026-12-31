@@ -1,5 +1,6 @@
 // Logic-only interface tests. linkedom does not load the page scripts.
 // The drawing context is a numeric argument validator which stores no pixels.
+import {StageRace} from '../src/stage-race.js'
 import {test} from 'node:test'
 import {plan} from './plausible.js'
 import assert from 'node:assert/strict'
@@ -587,6 +588,49 @@ test('Finishing a race distinguishes times from distance left and cannot overwri
   await m.act('restartNow')
   assert.equal(s.mode,'race')
   assert(!s.started&&!s.finished&&s.d===0&&s.race.place===6)
+})
+test('A stage race goes on from stage to stage, can be left and picked up, and counts only at the end',async()=>{
+  localStorage.removeItem('avanti-stage-race-1')
+  const a=app(),s=a.state,m=a.menu,h=a.hud
+  const finish=()=>{
+    s.started=true;s.d=s.goal-.03;s.vel=32;s.race.elapsed=s.race.release+130
+    s.tick({throttle:1,turn:0,hand:false,brake:0})
+    assert.equal(m.page,'finish')
+  }
+  key('Escape')
+  await m.act('race')
+  await m.act('raceTour')
+  assert(s.competing&&s.heat.leg===0&&s.goal===4000&&!m.page)
+  h.update(s,70,60)
+  assert.equal(by('discipline').textContent,'Stage 1 of 6')
+  const place=a.progress.data.place
+  finish()
+  assert.equal(a.progress.data.place,place,'no place until the last stage')
+  assert.match(m.root.textContent,/Stage 1 of 6/)
+  assert(!/left/.test(m.root.querySelector('.places').textContent),'every car has a time')
+  await m.act('raceStop')
+  assert.equal(m.page,'home')
+  assert.equal(s.mode,'drive')
+  assert.match(m.root.querySelector('[data-action="race"]').textContent,/Stage 2 of 6/)
+  // Another visit reads it back.
+  assert.deepEqual(new StageRace().saved,a.stageRace.saved)
+  await m.act('race')
+  assert.equal(m.root.querySelectorAll('.places tbody tr').length,6)
+  await m.act('raceNext')
+  for(let leg=1;leg<6;leg++){
+    assert.equal(s.heat.leg,leg)
+    assert.equal(s.sector,leg)
+    assert.equal(s.goal,(leg+1)*4000)
+    // The same stage again starts with the same gaps.
+    const release=s.race.release
+    if(leg===2){a.restart();assert.equal(s.heat.leg,2);assert.equal(s.race.release,release)}
+    finish()
+    if(leg<5)await m.act('raceNext')
+  }
+  assert.equal(a.progress.data.place,s.race.place)
+  assert.equal(a.stageRace.saved,null)
+  assert.match(m.root.textContent,/Race again|New stage race/)
+  uniqueIds()
 })
 test('Minimal instruments and the accessible speed text survive camera changes and reloads',async()=>{
   const a=app(),s=a.state,m=a.menu,h=a.hud

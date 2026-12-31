@@ -13,30 +13,30 @@ const open=[['car',START_CAR],['car',6],['car',7],['stage','s1'],['stage','s2'],
 export const RALLY_CAR=8
 const sprints=['s1','s2','s3','s4','s5','s6']
 export const achievements=[
-  {id:'first',name:'First run',text:'Finish any stage.',unlocks:[['stage','s3']]},
-  {id:'clean',name:'Clean hands',text:'Finish a stage without a time penalty.',unlocks:[['stage','s4']]},
+  {id:'first',name:'First run',text:'Finish any stage: drive it from the start to its finish line in Time trial.',unlocks:[['stage','s3']]},
+  {id:'clean',name:'Clean hands',text:'Finish a stage without added seconds: no hard hits and no repair.',unlocks:[['stage','s4']]},
   {id:'three',name:'Three down',text:'Finish three different stages.',unlocks:[['car',0]]},
-  {id:'villages',name:'Through the villages',text:'Finish San Luca.',unlocks:[['stage','s5']]},
-  {id:'valley',name:'Upper valley',text:'Finish Val di Rocca.',unlocks:[['stage','s6']]},
-  {id:'six',name:'Six sectors',text:'Finish all six sprint stages.',unlocks:[['stage','lakes'],['stage','valley'],['stage','coast']]},
-  {id:'double',name:'Going long',text:'Finish a two-sector stage.',unlocks:[['stage','climb']]},
-  {id:'climb',name:'The long climb',text:'Finish The long climb.',unlocks:[['mode','tour']]},
-  {id:'tour',name:'Lake to lighthouse',text:'Finish the whole road against the clock.',unlocks:[['tune',6],['car',10]]},
+  {id:'villages',name:'Through the villages',text:'Drive San Luca to its finish line, against the clock.',unlocks:[['stage','s5']]},
+  {id:'valley',name:'Upper valley',text:'Drive Val di Rocca to its finish line, against the clock.',unlocks:[['stage','s6']]},
+  {id:'six',name:'Six sectors',text:'Finish the first six stages, one sector each.',unlocks:[['stage','lakes'],['stage','valley'],['stage','coast']]},
+  {id:'double',name:'Going long',text:'Finish one of the three stages that are two sectors long.',unlocks:[['stage','climb']]},
+  {id:'climb',name:'The long climb',text:'Drive The long climb to its finish line: the first four sectors in one run.',unlocks:[['mode','tour']]},
+  {id:'tour',name:'Lake to lighthouse',text:'Drive the whole road against the clock, from the lake to the lighthouse.',unlocks:[['tune',6],['car',10]]},
   {id:'tourist',name:'Sunday drive',text:'Drive all six sectors of the road in free drive, in one go or a few at a time.',unlocks:[['mode','race'],['car',11]]},
   {id:'podium',name:'Podium',text:'Finish a road race in the top three.',unlocks:[['car',1]]},
   {id:'winner',name:'First across',text:'Win a road race.',unlocks:[['tune',7]]},
   {id:'pace1',name:'Bronze time',text:'Set a bronze time on any stage.',unlocks:[['tune',2]]},
   {id:'pace3',name:'Three silvers',text:'Set a silver time or better on three stages.',unlocks:[['tune',0]]},
-  {id:'pace6',name:'Nobody ahead',text:'Set a gold time on all six sprint stages. Gold beats the pace car.',unlocks:[['tune',1],['car',9]]},
-  {id:'ten',name:'Every stage',text:'Finish all ten stages of Passo Sera. Then the road goes north.',unlocks:[['mode','rally']]},
-  {id:'snow',name:'First snow',text:'Finish Håknäs, the first half of the Vännäs special stage.',unlocks:[['car',RALLY_CAR],['stage','v2']]},
-  {id:'ridge',name:'Over the ridge',text:'Finish Granlundsberget.',unlocks:[['stage','vannas'],['tune',11]]},
-  {id:'vannas',name:'Rally Sweden',text:'Finish the whole Vännäs special stage in one go.',unlocks:[['tune',RALLY_CAR]]},
-  {id:'gold',name:'To the lighthouse',text:'Finish Costa d’Oro. From the lighthouse the coast road goes on west.',unlocks:[['mode','riviera']]},
-  {id:'corniche',name:'Last light',text:'Finish Corniche d’Oro on the Riviera.',unlocks:[['stage','r2']]},
-  {id:'undersea',name:'Under the bay',text:'Finish Galleria del Mare.',unlocks:[['stage','r3']]},
-  {id:'lume',name:'City lights',text:'Finish Baia Luminosa.',unlocks:[['stage','riviera']]},
-  {id:'speed',name:'Two fifty',text:'Reach 250 km/h in a timed run.',unlocks:[['tune',10]]},
+  {id:'pace6',name:'Nobody ahead',text:'Set a gold time on each of the first six stages. Gold beats the pace car.',unlocks:[['tune',1],['car',9]]},
+  {id:'ten',name:'Every stage',text:'Finish all ten stages of Passo Sera, one at a time. Then the road goes north.',unlocks:[['mode','rally']]},
+  {id:'snow',name:'First snow',text:'On the Rally Sweden road, finish Håknäs, the first half of the Vännäs special stage.',unlocks:[['car',RALLY_CAR],['stage','v2']]},
+  {id:'ridge',name:'Over the ridge',text:'On the Rally Sweden road, finish Granlundsberget.',unlocks:[['stage','vannas'],['tune',11]]},
+  {id:'vannas',name:'Rally Sweden',text:'On the Rally Sweden road, finish the whole Vännäs special stage in one go.',unlocks:[['tune',RALLY_CAR]]},
+  {id:'gold',name:'To the lighthouse',text:'Drive Costa d’Oro to its finish line, against the clock. From the lighthouse the coast road goes on west.',unlocks:[['mode','riviera']]},
+  {id:'corniche',name:'Last light',text:'On the Riviera road, finish Corniche d’Oro.',unlocks:[['stage','r2']]},
+  {id:'undersea',name:'Under the bay',text:'On the Riviera road, finish Galleria del Mare.',unlocks:[['stage','r3']]},
+  {id:'lume',name:'City lights',text:'On the Riviera road, finish Baia Luminosa.',unlocks:[['stage','riviera']]},
+  {id:'speed',name:'Two fifty',text:'Reach 250 km/h (155 mph) on a stage, then finish it.',unlocks:[['tune',10]]},
   {id:'weather',name:'All weathers',text:'Finish every stage and the whole road in each of the four weather settings.',unlocks:[['tune',9]]}
 ]
 const same=(a,kind,id)=>a[0]===kind&&a[1]===id
@@ -85,7 +85,8 @@ const tests={
 const timed=[...allStages.map(s=>s.id),'tour']
 // The weather award asks for the Italian road only: a snow stage has one season.
 const pass=allStages.filter(s=>s.world==='italia').map(s=>s.id)
-const seasons=[...allStages.filter(s=>s.world==='italia').map(s=>s.id),'tour']
+const seasons=[...pass,'tour']
+export const seasonStages=pass
 const key='avanti-progress-1'
 const blank=()=>({done:[],finished:[],paced:[],silver:[],bronze:[],sectors:[],weather:{},clean:false,tour:false,tourist:false,place:0,peak:0})
 const idList=(list,valid)=>Array.isArray(list)?[...new Set(list.filter(id=>typeof id==='string'&&valid(id)))]:[]
@@ -142,6 +143,7 @@ export class Progress{
   // The best medal held on a stage: 0 none, 1 bronze, 2 silver, 3 gold.
   medal(id){const d=this.data;return d.paced.includes(id)?3:d.silver.includes(id)?2:d.bronze.includes(id)?1:0}
   earned(id){return this.all||this.data.done.includes(id)}
+  get silvers(){return silvers(this.data)}
   get count(){return this.all?achievements.length:this.data.done.length}
   has(kind,id){
     return this.all||open.some(a=>same(a,kind,id))||

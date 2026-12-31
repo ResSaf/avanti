@@ -182,9 +182,12 @@ export class PowerUnit{
     this.blow=this.drive=this.flex=this.mass=0
     this.cloud=this.gust=this.core=this.plume=this.mix=this.surge=this.column=0
     this.heat=this.releaseLoad=0
-    this.select(this.carId)
+    this.select(this.asked)
   }
   select(id){
+    // An electric car has no combustion model of its own, so keep the number that was asked for:
+    // going quiet in a menu selects the same car again.
+    this.asked=id
     const car=this.car=this.cars[id]||this.cars[0]
     // The Corrente (6) and the Vetta (7) have no engine to model.
     this.electric=[6,7,10,11].includes(id)

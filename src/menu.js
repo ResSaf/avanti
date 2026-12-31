@@ -14,14 +14,15 @@ import {weatherNames} from './climate.js'
 import {tracks} from './audio.js'
 import {actions,fixedLabels} from './keymap.js'
 import {stages,nextStage,stageById,stageStart,stageLength} from './stages.js'
+import {guide,sorted} from './guide.js'
 import {achievements,rewardName,medalNames,medalTime,medalFor} from './progress.js'
 import {boards,carName,driver} from './board.js'
 // Text that did not come from this code is written into the page as text, never as markup.
 const plain=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const $=id=>document.getElementById(id)
 const row=(id,label,pic,right='')=>'<button class="row" data-action="'+id+'">'+(pic?.startsWith('#')?'<span class="ordinal">'+pic.slice(1)+'</span>':pic?icon(pic):'')+'<span>'+label+'</span>'+(right?'<span class="end">'+right+'</span>':'')+'</button>'
-// A row for something not yet earned. It names what will open it.
-const lockedRow=(label,need)=>'<button class="row locked" data-action="locked" aria-disabled="true">'+icon('lock')+'<span>'+label+'</span><span class="end">'+(need?need.text:'Locked')+'</span></button>'
+// A row for something not yet earned. It names what will open it, and leads to how.
+const lockedRow=(label,need)=>'<button class="row locked" data-action="'+(need?'award-'+need.id:'locked')+'">'+icon('lock')+'<span>'+label+'</span><span class="end">'+(need?need.text:'Locked')+'</span></button>'
 const adjust=(id,label,right,pic)=>row(id,label,pic,icon('left',14)+right+icon('arrow',14))
 const hints=(...list)=>'<div class="hints">'+list.map(([id,label,key])=>'<button data-action="'+id+'"><kbd>'+key+'</kbd>'+label+'</button>').join('')+'</div>'
 const stats=list=>'<div class="dataRows">'+list.map(([label,val])=>'<div><span>'+label+'</span><b>'+val+'</b></div>').join('')+'</div>'
@@ -225,7 +226,7 @@ export class Menu {
     const songRow=song?row('radio-toggle',song.label,song.icon,song.title):''
     if(this.page!=='controls')this.capture=this.bindNote=null
     const event=s.racing||s.competing
-    const labelsMap={home:'Start',quit:'Quit',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
+    const labelsMap={home:'Start',quit:'Quit',lobby:'Private drive',duoFinish:'Punta Stella',exitPair:'End drive?',pause:'Pause',race:'Road race',standings:'Standings',endRace:'Leave race',settings:'Settings',garage:'Garage',workshop:'Design',controls:'Controls',route:'The route',lookouts:'Scenic starts',viewpoint:'Travel',trial:'Time trial',stages:'Time trial',awards:'Achievements',award:'How to',profile:'Player',radio:'Radio',board:'Leaderboard',challenge:'Challenge',finish:'Finish',splits:'Sector times',restart:'Restart',endTrial:'Leave trial',travel:'Travel',bookmark:'Continue'}
     const km=km=>(km*(p.imperial?.621371:1)).toFixed(1)+(p.imperial?' mi':' km')
     const car=s.car
     const progress=this.app.progress
@@ -380,10 +381,31 @@ export class Menu {
       footer=backHint
     }
     if(this.page==='awards'){
-      const item=a=>'<div class="award'+(progress.earned(a.id)?' done':'')+'">'+icon(progress.earned(a.id)?'check':'lock',18)+
-        '<div><b>'+a.name+'</b><p>'+a.text+'</p>'+(a.unlocks.length?'<small>Unlocks '+a.unlocks.map(rewardName).join(', ')+'</small>':'')+'</div></div>'
+      // What can be driven for now comes first, then what waits for something else.
+      const {now,later,done}=sorted(progress)
+      const sofar=new Map(progress.next(achievements.length).map(a=>[a.id,a.progress]))
+      const item=(a,kind)=>'<button class="row award '+kind+'" data-action="award-'+a.id+'">'+icon(kind==='done'?'check':kind==='later'?'lock':'flag')+
+        '<span><b>'+a.name+'</b><span>'+a.text+'</span>'+(a.unlocks.length?'<small>'+(kind==='done'?'Unlocked ':'Unlocks ')+a.unlocks.map(rewardName).join(', ')+'</small>':'')+'</span>'+
+        '<span class="end">'+(kind==='done'?'':sofar.get(a.id)||'')+icon('arrow',15)+'</span></button>'
+      const part=(label,list,kind)=>list.length?'<div class="kicker awardPart">'+label+'</div>'+list.map(a=>item(a,kind)).join(''):''
       body='<div class="stack"><div class="kicker">'+progress.count+' of '+achievements.length+' earned</div>'+
-        '<div class="awardList">'+achievements.map(item).join('')+'</div>'+row('back','Back','left')+'</div>'
+        '<div class="detail">Choose one to see how it is done.</div>'+
+        part('You can do these now',now,'now')+part('These open later',later,'later')+part('Earned',done,'done')+row('back','Back','left')+'</div>'
+      footer=backHint
+    }
+    if(this.page==='award'){
+      const a=achievements.find(x=>x.id===this.award)||achievements[0],won=progress.earned(a.id)
+      const how=guide(progress,a,p.imperial)
+      labelsMap.award=a.name
+      body='<div class="stack"><div class="kicker">'+(won?'Earned':how.first?'Opens later':'How to')+'</div>'+
+        '<div class="detail">'+a.text+(a.unlocks.length?'<br>'+(won?'Unlocked ':'Unlocks ')+'<b>'+a.unlocks.map(rewardName).join(', ')+'</b>':'')+'</div>'+
+        (how.first&&!won?'<div class="detail howFirst">First earn <b>'+how.first.name+'</b>. It opens this one.</div>':'')+
+        '<ol class="howSteps">'+how.steps.map(t=>'<li>'+t+'</li>').join('')+'</ol>'+
+        (how.parts.length?'<ul class="howParts">'+how.parts.map(x=>'<li class="'+(x.done?'done':'')+'">'+icon(x.done?'check':x.locked?'lock':'flag',15)+'<span>'+x.name+'</span></li>').join('')+'</ul>':'')+
+        (won?'':'<div class="detail howNote">'+how.note+'</div>')+
+        (won?'':event?'<div class="detail">Finish or leave the run you are in to start this one.</div>':
+          how.first?row('award-'+how.first.id,how.first.name,'arrow','See how'):how.start?row(how.start.action,how.start.label,'resume'):'')+
+        row('back','Back','left')+'</div>'
       footer=backHint
     }
     if(this.page==='race'){
@@ -540,6 +562,15 @@ export class Menu {
       return
     }
     if(name==='locked')return
+    if(name.startsWith('award-')){
+      const id=name.slice(6)
+      if(s.pair||!achievements.some(a=>a.id===id))return
+      this.award=id
+      // From one achievement to the one before it: Back still leads to the list.
+      if(this.page==='award')this.show('award')
+      else this.go('award')
+      return
+    }
     if(name.startsWith('profile-')){await app.profile.act(name.slice(8));return}
     if(name.startsWith('radio-')){await app.radio.act(name.slice(6));return}
     if(name==='radio'){this.go('radio');app.radio.open();return}

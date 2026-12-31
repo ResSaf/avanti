@@ -236,18 +236,33 @@
 }
 #overlay.controls .panel .row.bind{min-height:calc(var(--row)*.66);font-size:calc(var(--text)*.9)}
 /* Locked rows name what opens them. Achievements are a plain list. */
-#overlay .panel .row.locked{color:#eeeeee8c;cursor:default}
-#overlay .panel .row.locked .end{font-size:.78em;letter-spacing:.01em;white-space:normal;text-align:right;max-width:58%;line-height:1.2;color:#eeeeee8c}
+#overlay .panel .row.locked{color:#eeeeee9c}
+#overlay .panel .row.locked .end{font-size:.78em;letter-spacing:.01em;white-space:normal;text-align:right;max-width:58%;line-height:1.2;color:#eeeeeeb0}
 #overlay .panel .row.locked>svg{color:#eeeeee70}
-.awardList{display:flex;flex-direction:column;flex-shrink:0;margin:1.6vh 0 2vh;width:96%}
-.award{display:flex;gap:.9em;align-items:flex-start;padding:1.05vh .3em;border-bottom:1px solid #d2dfec1c;color:#eeeeee8c;font-size:clamp(13px,1.1vw,24px)}
-.award svg{flex:none;margin-top:.15em;color:#eeeeee70}
-.award b{display:block;font-weight:520;color:#f5f6f7b0;letter-spacing:.01em}
-.award p{margin:.16em 0 0;font-size:.9em;line-height:1.35}
-.award small{display:block;margin-top:.2em;font-size:.82em;color:#eeeeee80}
-.award.done b{color:#fff}
-.award.done svg{color:var(--gold)}
-.award.done small{color:var(--gold)}
+.panel .stack .row.award{align-items:flex-start;flex-shrink:0;line-height:1.3;padding-block:.75em;gap:.9em;height:auto;font-size:clamp(14px,1.16vw,25px);text-align:left}
+.row.award>svg{flex:none;margin-top:.1em}
+.row.award>span:not(.end){flex:1;min-width:0;white-space:normal}
+.row.award b{display:block;font-weight:560;color:#fff}
+.row.award span span{display:block;margin-top:.2em;font-weight:400;line-height:1.35;color:#e9eef0d9}
+.row.award small{display:block;margin-top:.25em;font-size:.88em;font-weight:400;color:#e9eef0b0}
+.row.award>.end{flex:none;padding-left:.6em}
+.row.award.done>svg,.row.award.done small{color:var(--gold)}
+.row.award.later b{color:#ffffffc4}
+.panel .awardPart{margin:1.5em 0 .3em;color:var(--gold)}
+.howSteps,.howParts{flex-shrink:0;width:96%;margin:.9em 0 .8em;padding:0;font-size:clamp(14px,1.16vw,25px);line-height:1.4;color:#fff}
+.howSteps{padding-left:1.5em}
+.howSteps li{margin:0 0 .5em;padding-left:.3em}
+.howSteps li::marker{color:var(--gold);font-weight:600}
+.howParts{list-style:none;columns:2;column-gap:1.4em}
+.howParts li{display:flex;gap:.6em;align-items:center;break-inside:avoid;padding:.22em 0;color:#e9eef0d9}
+.howParts svg{flex:none;opacity:.45}
+.howParts li.done svg{color:var(--gold);opacity:1}
+.howFirst{margin-top:.7em;color:#fff}
+.howFirst b{color:var(--gold)}
+.howNote{margin-bottom:.9em}
+:is(.award,.awards) .stack>:is(.detail,.kicker){flex-shrink:0}
+:is(.award,.awards) .kicker{margin-bottom:.35em}
+#overlay.award .detail{color:#eef1f3e6;font-weight:380}
 .unlockNote{flex-shrink:0;margin:.1em 0 .7em;font-size:clamp(13px,1.1vw,24px);line-height:1.35;color:#fff}
 .unlockNote b{color:var(--gold);font-weight:560}
 .unlockNote.goal{color:#ffffffb8}

@@ -14,13 +14,15 @@ function released(){
   return 0
 }
 const stamp=released()
+// The number players see. Raise it in package.json with every release.
+const {version}=JSON.parse(readFileSync('package.json','utf8'))
 
 export default defineConfig({
-  define:{__RELEASED__:String(stamp)},
+  define:{__RELEASED__:String(stamp),__VERSION__:JSON.stringify(version)},
   plugins:[{
     name:'avanti-release',
-    // The hosted game answers /version.json with its own release time, for older copies to compare with.
-    generateBundle(){this.emitFile({type:'asset',fileName:'version.json',source:JSON.stringify({released:stamp})})}
+    // The hosted game answers /version.json with its own version and release time, for older copies to compare with.
+    generateBundle(){this.emitFile({type:'asset',fileName:'version.json',source:JSON.stringify({released:stamp,version})})}
   },{
     name:'avanti-geometry',apply:'build',
     // A gzip copy beside each geometry file. src/asset.js asks for it first.

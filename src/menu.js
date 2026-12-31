@@ -213,6 +213,11 @@ export class Menu {
     const stage=nextStage(this.app.progress),pace=this.app.trial.paceFor(stage)
     return row('quick',label,'timer',stage.name+(pace?' &nbsp; about '+Math.max(1,Math.round(pace/60))+' min':''))
   }
+  // Which release this is, its date, and whether a later one is out.
+  about(){
+    const parts=this.app.release.about
+    return parts.length?'<p class="about'+(this.app.release.newer?' behind':'')+'">'+parts.map(t=>'<span>'+t+'</span>').join('')+'</p>':''
+  }
   build(){
     const {state:s,prefs:p}=this.app
     const song=this.app.radio?.control
@@ -466,7 +471,7 @@ export class Menu {
         ['front','set-sky','download','back'].map((a,i)=>'<button data-action="'+a+'">'+icon(['view','sun','save','close'][i])+' '+['Camera','Light','Save photo','Exit'][i]+'</button>').join('')+'</div>'
     }else{
       const meta=car.name+'<i></i><span class="dim">'+km(s.d/1000)+'</span>'
-      this.root.innerHTML='<div class="panel">'+brand+'<h1>'+labelsMap[this.page]+'</h1>'+body+'</div><div class="breadcrumb">'+meta+'</div>'+footer
+      this.root.innerHTML='<div class="panel">'+brand+'<h1>'+labelsMap[this.page]+'</h1>'+(this.page==='home'?this.about():'')+body+'</div><div class="breadcrumb">'+meta+'</div>'+footer
     }
     if(this.page==='lobby')this.app.duo.bind()
     if(this.page==='profile')this.app.profile.bind()

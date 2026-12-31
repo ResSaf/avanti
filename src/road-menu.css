@@ -270,3 +270,12 @@
 .medal.m1{background:#c8824a}.medal.m2{background:#cfd6da}.medal.m3{background:var(--gold,#ffb512)}
 .row .aim{color:#c5cdd1;font-size:.86em}
 .medalLine b{margin-right:.2em}
+
+/* Start screen: version, release date and whether it is the latest. */
+.panel .about{display:flex;flex-wrap:wrap;gap:.15em 1.1em;margin:.8em 0 0;font-size:clamp(13px,1vw,22px);line-height:1.3;letter-spacing:.03em;color:#f5fcfde0;text-shadow:0 1px 6px #000c}
+.panel .about.behind span:last-child{color:var(--gold)}
+#overlay.home .panel nav{margin-top:clamp(12px,2.4vh,50px)}
+@media(max-height:550px){
+ .panel .about{margin-top:5px}
+ #overlay.home .panel nav{margin-top:7px}
+}
